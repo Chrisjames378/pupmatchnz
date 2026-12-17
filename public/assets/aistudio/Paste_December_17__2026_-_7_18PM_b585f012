@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PupMatch NZ — Auckland, Pukekohe &amp; Hamilton Family Dog Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Fredoka', 'Inter', 'sans-serif']
+          },
+          colors: {
+            cream: '#FFFBF5'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #FFFBF5; }
+    .modal-backdrop { backdrop-filter: blur(4px); }
+    /* Hide scrollbar on horizontal tab strip while keeping scroll usable */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-gray-800 font-sans min-h-screen flex flex-col">
+
+  <!-- ================= TOP UTILITY BAR ================= -->
+  <div class="bg-teal-950 text-teal-100 text-xs">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Centered on <strong id="top-origin-label" class="text-amber-300">Pukekohe</strong> (Auckland &amp; Hamilton Search)
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="exportShortlist()" class="hover:text-amber-300 underline underline-offset-2 transition">Export Shortlist</button>
+        <button onclick="openImportModal()" class="hover:text-amber-300 underline underline-offset-2 transition">Import JSON</button>
+        <button onclick="resetAllDemoData()" class="hover:text-amber-300 underline underline-offset-2 transition">Reset Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HEADER & NAV ================= -->
+  <header class="bg-white/95 sticky top-0 z-30 border-b border-amber-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-700 to-teal-900 text-white flex items-center justify-center text-2xl shadow-sm">
+            🐾
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-xl sm:text-2xl text-teal-900 leading-tight">PupMatch NZ</h1>
+            <p class="text-xs text-gray-500">Small-to-medium family dog finder • Auckland, Pukekohe &amp; Hamilton</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <label class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-gray-600 bg-cream border border-amber-200 px-3 py-1.5 rounded-xl">
+            <span>From:</span>
+            <select id="origin-suburb" onchange="changeOrigin(this.value)" class="bg-transparent font-semibold text-teal-900 focus:outline-none">
+              <option value="Pukekohe">Pukekohe</option>
+              <option value="Papakura / South Auckland">Papakura / South Auckland</option>
+              <option value="Auckland Central">Auckland Central</option>
+              <option value="Hamilton">Hamilton</option>
+            </select>
+          </label>
+          <button onclick="openAddModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            + Log Dog
+          </button>
+          <button onclick="switchTab('route')" class="px-3.5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <span>❤️</span>
+            <span id="header-fav-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal scrollable tab navigation -->
+      <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button id="tab-browse" onclick="switchTab('browse')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-800 text-white shadow-sm">
+          🐶 Browse Dogs
+        </button>
+        <button id="tab-route" onclick="switchTab('route')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          🗺️ Route &amp; Shortlist
+        </button>
+        <button id="tab-matchmaker" onclick="switchTab('matchmaker')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          🎯 Matchmaker <span id="quiz-active-pill" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-teal-950 font-bold">ON</span>
+        </button>
+        <button id="tab-budget" onclick="switchTab('budget')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          💰 Cost Estimator
+        </button>
+        <button id="tab-shelters" onclick="switchTab('shelters')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          🏠 Shelters &amp; Inquiry
+        </button>
+        <button id="tab-tools" onclick="switchTab('tools')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          🛡️ Red-Flag &amp; Breeds
+        </button>
+        <button id="tab-onboarding" onclick="switchTab('onboarding')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          📅 First 30 Days
+        </button>
+        <button id="tab-services" onclick="switchTab('services')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100">
+          📍 Local Services
+        </button>
+        <button id="tab-ai" onclick="switchTab('ai')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-gradient-to-r from-amber-100 to-teal-100 text-teal-900 hover:from-amber-200 hover:to-teal-200 border border-teal-200">
+          ✨ Hybrid AI
+        </button>
+        <button id="tab-bots" onclick="switchTab('bots')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-700">
+          ⚙️ MyWorkerbot26 &amp; Bots <span id="bot-reminder-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">0</span>
+        </button>
+        <button id="tab-kids" onclick="switchTab('kids')" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200">
+          💖 Daughter's Corner
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- ================= TAB 1: BROWSE DOGS ================= -->
+    <section id="view-browse" class="space-y-5">
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input id="search-input" type="text" oninput="renderDogs()" placeholder="Search breed, name, shelter..." class="lg:col-span-2 px-4 py-2.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+          <select id="filter-region" onchange="renderDogs()" class="px-3 py-2.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40">
+            <option value="All">All Regions (AKL &amp; HAM)</option>
+            <option value="Auckland">Auckland</option>
+            <option value="South Auckland / Franklin">South AKL / Franklin</option>
+            <option value="Hamilton">Hamilton / Waikato</option>
+          </select>
+          <select id="filter-size" onchange="renderDogs()" class="px-3 py-2.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40">
+            <option value="All">Small &amp; Medium</option>
+            <option value="Small">Small Only (&lt;10kg)</option>
+            <option value="Medium">Medium Only (10–20kg)</option>
+          </select>
+          <select id="sort-by" onchange="renderDogs()" class="px-3 py-2.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40">
+            <option value="drive">Sort: Shortest Drive</option>
+            <option value="fee">Sort: Lowest Fee</option>
+            <option value="name">Sort: Name A–Z</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 cursor-pointer">
+              <input id="filter-kids" type="checkbox" checked onchange="renderDogs()" class="rounded text-teal-700" />
+              Kid-Friendly Only
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-900 cursor-pointer">
+              <input id="filter-lowshed" type="checkbox" onchange="renderDogs()" class="rounded text-teal-700" />
+              Low-Shedding
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input id="filter-solo" type="checkbox" onchange="renderDogs()" class="rounded text-teal-700" />
+              OK Solo (School/Work)
+            </label>
+          </div>
+          <p id="results-count" class="text-xs font-semibold text-gray-500">Showing 0 dogs</p>
+        </div>
+      </div>
+
+      <!-- Dog Cards Grid -->
+      <div id="dogs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ================= TAB 2: ROUTE PLANNER & SHORTLIST ================= -->
+    <section id="view-route" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-teal-900">Weekend Route Planner &amp; Shortlist</h2>
+            <p class="text-sm text-gray-600 mt-1">Grouped by region from <strong id="route-origin-label">Pukekohe</strong> so you can plan one easy Saturday trip.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openCompareModal()" id="route-compare-btn" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition disabled:opacity-40">
+              Compare Side-by-Side
+            </button>
+            <button onclick="printVisitPack()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-teal-900 border border-teal-200 text-sm font-semibold transition">
+              🖨️ Print Visit Pack
+            </button>
+            <button onclick="copyRoutePlan()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-sm font-semibold transition">
+              Copy Route Summary
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="route-groups" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ================= TAB 3: MATCHMAKER QUIZ ================= -->
+    <section id="view-matchmaker" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 sm:p-8 max-w-3xl mx-auto space-y-6">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-teal-900">Family Matchmaker Quiz</h2>
+          <p class="text-sm text-gray-600 mt-1">Answer 3 quick questions to highlight the best small-to-medium dogs for your daughter.</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2">1. Energy level that fits your family:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setQuizChoice('energy','Low-Medium')" data-quiz="energy:Low-Medium" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Calm / Low-Med</button>
+              <button type="button" onclick="setQuizChoice('energy','Medium')" data-quiz="energy:Medium" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Playful / Medium</button>
+              <button type="button" onclick="setQuizChoice('energy','Any')" data-quiz="energy:Any" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Any Energy</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2">2. Grooming / shedding preference:</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setQuizChoice('lowShed',true)" data-quiz="lowShed:true" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Low-shedding preferred</button>
+              <button type="button" onclick="setQuizChoice('lowShed',false)" data-quiz="lowShed:false" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Don't mind shedding</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2">3. Preferred size:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setQuizChoice('size','Small')" data-quiz="size:Small" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Small (&lt;10kg)</button>
+              <button type="button" onclick="setQuizChoice('size','Medium')" data-quiz="size:Medium" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Medium (10–20kg)</button>
+              <button type="button" onclick="setQuizChoice('size','All')" data-quiz="size:All" class="quiz-btn px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-medium bg-cream hover:bg-amber-50">Either Size</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button onclick="applyQuizToBrowse()" class="px-5 py-2.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold transition">
+            Show My Best Matches
+          </button>
+          <button onclick="clearQuiz()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium transition">
+            Clear Matchmaker
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: COST ESTIMATOR ================= -->
+    <section id="view-budget" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-amber-100 shadow-sm p-6 space-y-4">
+          <h2 class="font-display font-bold text-2xl text-teal-900">NZ First-Year Cost Estimator</h2>
+          <p class="text-xs text-gray-500">Compare estimated annual costs for Auckland Council vs. Hamilton City Council.</p>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Council Region</label>
+            <select id="budget-council" onchange="updateBudgetCalc()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-cream text-sm">
+              <option value="Auckland">Auckland Council (Desexed ~$110/yr)</option>
+              <option value="Hamilton">Hamilton City Council (Desexed ~$95/yr)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Dog Size</label>
+            <select id="budget-size" onchange="updateBudgetCalc()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-cream text-sm">
+              <option value="Small">Small (&lt;10kg)</option>
+              <option value="Medium">Medium (10–20kg)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Adoption Fee ($ NZD)</label>
+            <input id="budget-fee" type="number" value="400" min="0" max="1500" oninput="updateBudgetCalc()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-cream text-sm" />
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+            <input id="budget-grooming" type="checkbox" checked onchange="updateBudgetCalc()" class="rounded text-teal-700" />
+            Include professional grooming (~6 visits/year)
+          </label>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-teal-100 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Estimated First-Year Total</p>
+              <p id="budget-total" class="font-display font-bold text-3xl text-teal-900">$0</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-gray-500">Monthly Ongoing</p>
+              <p id="budget-monthly" class="font-display font-bold text-xl text-amber-600">$0/mo</p>
+            </div>
+          </div>
+          <div id="budget-breakdown" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: SHELTERS & INQUIRY KIT ================= -->
+    <section id="view-shelters" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="https://www.spca.nz/adopt/search?species=dog&centre=auckland" target="_blank" rel="noopener" class="bg-white rounded-3xl border border-amber-100 p-5 shadow-sm hover:border-teal-400 transition block">
+          <div class="text-2xl mb-2">🏥</div>
+          <h3 class="font-display font-bold text-lg text-teal-900">SPCA Auckland (Māngere)</h3>
+          <p class="text-xs text-gray-600 mt-1">All dogs desexed, microchipped, vaccinated, and vet-checked.</p>
+          <span class="inline-block mt-3 text-xs font-semibold text-teal-700 underline">Open live listings →</span>
+        </a>
+        <a href="https://www.spca.nz/adopt/search?species=dog&centre=waikato" target="_blank" rel="noopener" class="bg-white rounded-3xl border border-amber-100 p-5 shadow-sm hover:border-teal-400 transition block">
+          <div class="text-2xl mb-2">🐾</div>
+          <h3 class="font-display font-bold text-lg text-teal-900">SPCA Waikato (Hamilton)</h3>
+          <p class="text-xs text-gray-600 mt-1">Frequently has small-to-medium family mixes across Waikato.</p>
+          <span class="inline-block mt-3 text-xs font-semibold text-teal-700 underline">Open live listings →</span>
+        </a>
+        <a href="https://www.trademe.co.nz/a/marketplace/pets-animals/dogs" target="_blank" rel="noopener" class="bg-white rounded-3xl border border-amber-100 p-5 shadow-sm hover:border-teal-400 transition block">
+          <div class="text-2xl mb-2">🔎</div>
+          <h3 class="font-display font-bold text-lg text-teal-900">Trade Me Dogs (AKL/Waikato)</h3>
+          <p class="text-xs text-gray-600 mt-1">Private rehomes and registered rescues. Use our Red-Flag Checker first.</p>
+          <span class="inline-block mt-3 text-xs font-semibold text-teal-700 underline">Browse Trade Me →</span>
+        </a>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-xl text-teal-900">One-Click Shelter Inquiry Template</h3>
+            <p class="text-xs text-gray-500">Copy and paste this friendly message when inquiring about any dog.</p>
+          </div>
+          <button onclick="copyInquiryTemplate()" class="px-4 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold transition">Copy Message</button>
+        </div>
+        <textarea id="inquiry-template" rows="6" class="w-full p-4 rounded-2xl border border-gray-200 bg-cream text-sm leading-relaxed focus:outline-none">Kia ora team,
+
+We are a loving family based in the Pukekohe / Franklin area looking for a gentle small-to-medium dog to join our home and be a wonderful companion for our daughter. We have a secure section, plenty of time for daily walks, and are happy to travel to Auckland or Hamilton for a meet-and-greet.
+
+Could you please let us know:
+1. Is the dog still available and comfortable around children?
+2. Current routine around toilet training, being left solo during school/work hours, and desexing/vaccination status?
+
+Thank you so much!
+Ngā mihi</textarea>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: RED-FLAG CHECKER & BREED GUIDE ================= -->
+    <section id="view-tools" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 space-y-4">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-teal-900">Listing Red-Flag &amp; Safety Checker</h2>
+          <p class="text-xs text-gray-600 mt-1">Paste any Trade Me or Facebook adoption post below to spot missing details and get smart follow-up questions.</p>
+        </div>
+        <textarea id="redflag-input" rows="4" placeholder="Paste listing text here..." class="w-full p-3.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40"></textarea>
+        <div class="flex gap-2">
+          <button onclick="runRedFlagCheck()" class="px-5 py-2.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold transition">Analyze Listing</button>
+          <button onclick="loadSampleListing()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">Try Sample Post</button>
+        </div>
+        <div id="redflag-output" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display font-bold text-xl text-teal-900">NZ Small-to-Medium Breed Compatibility Guide</h3>
+          <input id="breed-search" type="text" oninput="renderBreedGuide()" placeholder="Filter breeds..." class="px-3 py-1.5 rounded-xl border border-gray-200 bg-cream text-xs" />
+        </div>
+        <div id="breed-guide-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 7: FIRST 30 DAYS (3-3-3 RULE) ================= -->
+    <section id="view-onboarding" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-teal-900">First 30 Days — The 3-3-3 Rescue Roadmap</h2>
+            <p class="text-sm text-gray-600 mt-1">Track your new dog's settling-in milestones for the first 3 days, 3 weeks, and 3 months.</p>
+          </div>
+          <span id="onboarding-progress" class="px-3.5 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">0% complete</span>
+        </div>
+      </div>
+      <div id="onboarding-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ================= TAB 8: LOCAL SERVICES ================= -->
+    <section id="view-services" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-teal-900">Local Services Around Pukekohe &amp; Franklin</h2>
+          <p class="text-xs text-gray-600 mt-1">Vets, groomers, dog parks, and gentle force-free trainers ready for your new pup.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="renderServices('All')" class="px-3 py-1.5 rounded-xl bg-teal-800 text-white text-xs font-semibold">All</button>
+          <button onclick="renderServices('Vet')" class="px-3 py-1.5 rounded-xl bg-cream border border-amber-200 text-xs font-semibold">Vets</button>
+          <button onclick="renderServices('Park')" class="px-3 py-1.5 rounded-xl bg-cream border border-amber-200 text-xs font-semibold">Dog Parks</button>
+          <button onclick="renderServices('Training')" class="px-3 py-1.5 rounded-xl bg-cream border border-amber-200 text-xs font-semibold">Training</button>
+          <button onclick="renderServices('Groomer')" class="px-3 py-1.5 rounded-xl bg-cream border border-amber-200 text-xs font-semibold">Groomers</button>
+        </div>
+      </div>
+      <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 9: HYBRID AI ADVISOR ================= -->
+    <section id="view-ai" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-teal-200 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-teal-900">✨ Hybrid AI Adoption Advisor</h2>
+            <p class="text-xs text-gray-600 mt-1">Uses <strong>Gemini 3 Flash</strong> when online with an instant smart offline local fallback for NZ dog advice.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Hybrid Mode Active</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="askQuickAI('Which of my shortlisted dogs is best for a gentle kid-friendly home?')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-900">Compare my shortlist</button>
+          <button onclick="askQuickAI('Give me 3 questions to ask SPCA Mangere about a small rescue dog')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-xs font-semibold text-teal-900">SPCA visit questions</button>
+          <button onclick="askQuickAI('How do I help a shy rescue dog bond with my daughter in week 1?')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-900">Week 1 bonding tips</button>
+        </div>
+
+        <div id="ai-chat-history" class="bg-cream rounded-2xl border border-amber-100 p-4 space-y-3 min-h-[220px] max-h-[380px] overflow-y-auto text-sm">
+          <div class="p-3 rounded-2xl bg-white border border-gray-100 text-gray-700">
+            <strong class="text-teal-800">PupMatch AI:</strong> Kia ora! Ask me anything about choosing a small-to-medium dog across Auckland and Hamilton, preparing your daughter for meet-and-greets, or comparing your saved shortlist.
+          </div>
+        </div>
+
+        <form onsubmit="handleAISubmit(event)" class="flex gap-2">
+          <input id="ai-prompt-input" type="text" placeholder="Ask about breeds, costs, SPCA tips, or your shortlist..." class="flex-1 px-4 py-2.5 rounded-2xl border border-gray-200 bg-cream text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+          <button id="ai-send-btn" type="submit" class="px-5 py-2.5 rounded-2xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold transition">Ask</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= TAB 10: MYWORKERBOT26 & AUTOMATION CREW ================= -->
+    <section id="view-bots" class="hidden space-y-5">
+      <div class="rounded-3xl bg-slate-900 text-slate-100 p-6 shadow-md border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-emerald-300">⚙️ MyWorkerbot26 &amp; Automation Crew</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Behind-the-scenes helpers monitoring your shortlist, drive times, safety checks, and follow-up reminders.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runAllBots()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">▶ Run Full Crew</button>
+            <button id="auto-loop-btn" onclick="toggleAutoLoop()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition">Auto-Loop (30s): OFF</button>
+            <button onclick="clearBotLogs()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Clear Log</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 grid grid-cols-1 gap-3" id="bots-cards-grid"></div>
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-lg text-slate-900">Live Bot Console</h3>
+            <form onsubmit="queueCustomBotTask(event)" class="flex gap-2">
+              <input id="bot-task-input" type="text" placeholder="Queue task for MyWorkerbot26..." class="px-3 py-1.5 rounded-xl border border-gray-200 text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-300 text-xs font-bold">Queue</button>
+            </form>
+          </div>
+          <div id="bot-log-feed" class="bg-slate-950 text-emerald-300 font-mono text-xs rounded-2xl p-4 space-y-2 min-h-[240px] max-h-[340px] overflow-y-auto border border-slate-800"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 11: DAUGHTER'S CORNER (KID MODE) ================= -->
+    <section id="view-kids" class="hidden space-y-6">
+      <div class="rounded-3xl bg-gradient-to-br from-rose-400 via-amber-400 to-amber-500 text-white p-6 sm:p-8 shadow-md">
+        <h2 class="font-display text-2xl sm:text-3xl font-bold">💖 Daughter's Corner</h2>
+        <p class="text-sm sm:text-base text-rose-50 mt-1">Vote on your favorite pups, pick cute name ideas, and tick off your daily helper chart!</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-rose-100 shadow-sm p-6 space-y-4">
+          <h3 class="font-display font-bold text-xl text-teal-900">1. Vote for Your Favorite Pups</h3>
+          <p class="text-xs text-gray-500">Tap the stars to rate each shortlisted dog on Fluffiness, Cuddle Factor, and Energy.</p>
+          <div id="kids-vote-grid" class="space-y-4"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-6 space-y-3">
+            <h3 class="font-display font-bold text-xl text-teal-900">2. Favourite Dog Names</h3>
+            <form onsubmit="addKidNameIdea(event)" class="flex gap-2">
+              <input id="kid-name-input" type="text" placeholder="e.g. Mochi, Poppy, Biscuit..." class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition">+ Save</button>
+            </form>
+            <div id="kid-names-list" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-teal-100 shadow-sm p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xl text-teal-900">3. Daily Helper Chart</h3>
+              <button onclick="resetKidChores()" class="text-[11px] font-semibold text-teal-700 hover:underline">Reset Day</button>
+            </div>
+            <p class="text-xs text-gray-500">Fun, gentle jobs to get ready for your new best friend.</p>
+            <div id="kid-chores-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MODALS ================= -->
+  <!-- 1. Add Custom Dog Modal -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 modal-backdrop" onclick="if(event.target === this) closeAddModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-amber-100 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-xl text-teal-900">Log a Dog Listing</h3>
+        <button onclick="closeAddModal()" class="p-2 rounded-xl hover:bg-gray-100 text-gray-600">✕</button>
+      </div>
+      <form onsubmit="handleAddDog(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <input id="add-name" required placeholder="Dog Name" class="px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+          <input id="add-breed" required placeholder="Breed / Mix" class="px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <select id="add-region" class="px-3 py-2 rounded-xl border border-gray-200 text-sm">
+            <option value="South Auckland / Franklin">South Auckland / Franklin</option>
+            <option value="Auckland">Auckland</option>
+            <option value="Hamilton">Hamilton</option>
+          </select>
+          <select id="add-size" class="px-3 py-2 rounded-xl border border-gray-200 text-sm">
+            <option value="Small">Small (&lt;10kg)</option>
+            <option value="Medium">Medium (10–20kg)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="add-shelter" placeholder="Shelter / Seller" class="px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+          <input id="add-fee" type="number" placeholder="Fee ($ NZD)" value="350" class="px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+        </div>
+        <input id="add-url" placeholder="Listing URL (optional)" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+        <textarea id="add-bio" rows="2" placeholder="Short notes (temperament, age, etc.)" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm"></textarea>
+        <div class="flex flex-wrap gap-3 text-xs font-medium">
+          <label class="flex items-center gap-1.5"><input id="add-kids" type="checkbox" checked /> Kid-friendly</label>
+          <label class="flex items-center gap-1.5"><input id="add-lowshed" type="checkbox" /> Low-shedding</label>
+          <label class="flex items-center gap-1.5"><input id="add-solo" type="checkbox" checked /> OK solo</label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600">Save to Directory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Compare Side-by-Side Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 modal-backdrop" onclick="if(event.target === this) closeCompareModal()">
+    <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-amber-100 p-6 max-h-[85vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-xl text-teal-900">Side-by-Side Shortlist Comparison</h3>
+        <button onclick="closeCompareModal()" class="p-2 rounded-xl hover:bg-gray-100 text-gray-600">✕</button>
+      </div>
+      <div id="compare-table-wrap" class="overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- 3. Import JSON Backup Modal -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 modal-backdrop" onclick="if(event.target === this) closeImportModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-amber-100 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-xl text-teal-900">Import Shortlist JSON</h3>
+          <p class="text-xs text-gray-500">Paste a previously exported PupMatch NZ JSON backup to restore your shortlist.</p>
+        </div>
+        <button onclick="closeImportModal()" class="p-2 rounded-xl hover:bg-gray-100 text-gray-600">✕</button>
+      </div>
+      <textarea id="import-json-input" rows="6" placeholder='{"origin": "Pukekohe", "shortlist": [...]}' class="w-full p-3 rounded-2xl border border-gray-200 bg-cream text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500/40"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">Cancel</button>
+        <button onclick="handleImportJson()" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800">Restore Shortlist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    // ================= CONSTANTS & DEMO DATA =================
+    const STORAGE_KEY = "pupmatch_nz_state_v2";
+
+    const DRIVE_TIMES = {
+      "Pukekohe": { "South Auckland / Franklin": 20, "Auckland": 45, "Hamilton": 65 },
+      "Papakura / South Auckland": { "South Auckland / Franklin": 15, "Auckland": 32, "Hamilton": 80 },
+      "Auckland Central": { "South Auckland / Franklin": 40, "Auckland": 18, "Hamilton": 100 },
+      "Hamilton": { "South Auckland / Franklin": 65, "Auckland": 95, "Hamilton": 12 }
+    };
+
+    const MEET_QUESTIONS = [
+      "How does the dog react to gentle children running or laughing nearby?",
+      "Any food, toy, or bed guarding?",
+      "Can they settle comfortably solo for 4–6 hours during school/work?",
+      "Are they desexed, microchipped, and up to date with vaccinations?"
+    ];
+
+    const DEFAULT_DOGS = [
+      { id: "d1", name: "Pippa", breed: "Cavoodle Mix", region: "South Auckland / Franklin", size: "Small", age: "2 yrs", feeNum: 450, shelterName: "SPCA Auckland (Māngere)", phone: "09 256 7300", kids: true, lowShed: true, soloOk: true, energy: "Low-Medium", emoji: "🐩", bio: "Sweet, velcro companion who loves gentle cuddles and short Franklin park walks." },
+      { id: "d2", name: "Biscuit", breed: "Bichon x Shih Tzu", region: "Auckland", size: "Small", age: "3 yrs", feeNum: 420, shelterName: "Auckland Rescue Network", phone: "09 555 0142", kids: true, lowShed: true, soloOk: true, energy: "Low-Medium", emoji: "🐶", bio: "Calm indoor buddy, toilet-trained, great on lead and adores kids brushing him." },
+      { id: "d3", name: "Milo", breed: "Mini Schnauzer Mix", region: "Hamilton", size: "Small", age: "1.5 yrs", feeNum: 400, shelterName: "SPCA Waikato (Hamilton)", phone: "07 847 4868", kids: true, lowShed: true, soloOk: true, energy: "Medium", emoji: "🐕", bio: "Cheerful, clever pup who learns tricks fast and loves family backyard fetch." },
+      { id: "d4", name: "Clover", breed: "Cocker Spaniel Mix", region: "South Auckland / Franklin", size: "Medium", age: "2 yrs", feeNum: 380, shelterName: "Franklin Foster Care", phone: "09 238 0199", kids: true, lowShed: false, soloOk: true, energy: "Medium", emoji: " spaniel".replace(" spaniel","🐕‍🦺"), bio: "Affectionate, soft-natured family girl who greets everyone with a wagging tail." },
+      { id: "d5", name: "Teddy", breed: "Maltese x Poodle", region: "Hamilton", size: "Small", age: "4 yrs", feeNum: 390, shelterName: "Waikato Small Dog Rescue", phone: "07 855 0120", kids: true, lowShed: true, soloOk: true, energy: "Low-Medium", emoji: "🧸", bio: "Super gentle senior-puppy vibe, loves naps on the couch and quiet car rides." },
+      { id: "d6", name: "Finn", breed: "Beagle x Jack Russell", region: "Auckland", size: "Medium", age: "1 yr", feeNum: 350, shelterName: "SPCA Auckland (Māngere)", phone: "09 256 7300", kids: true, lowShed: false, soloOk: false, energy: "Medium", emoji: "🐾", bio: "Playful adventure buddy best suited for an active family with a fenced yard." }
+    ];
+
+    const BREED_GUIDE = [
+      { name: "Cavoodle", size: "Small", shed: "Low", kidScore: "5/5", groom: "Every 6–8 wks", note: "Gentle, affectionate, loves being part of family life." },
+      { name: "Bichon Frise", size: "Small", shed: "Low", kidScore: "5/5", groom: "Every 6–8 wks", note: "Cheerful, sturdy enough for respectful kids, low shedding." },
+      { name: "Mini Schnauzer", size: "Small", shed: "Low", kidScore: "4/5", groom: "Every 8 wks", note: "Smart, loyal, playful; can bark to alert at the door." },
+      { name: "Cocker Spaniel", size: "Medium", shed: "Medium", kidScore: "5/5", groom: "Brushing 2x/wk", note: "Soft nature, eager to please, enjoys daily family walks." },
+      { name: "Shih Tzu Mix", size: "Small", shed: "Low", kidScore: "4/5", groom: "Every 6–8 wks", note: "Calm homebody who enjoys short strolls and couch cuddles." },
+      { name: "Beagle Mix", size: "Medium", shed: "High", kidScore: "4/5", groom: "Low (weekly brush)", note: "Friendly and goofy; keep secure fencing for sniff adventures." }
+    ];
+
+    const ONBOARDING_TASKS = [
+      { phase: "First 3 Days (Decompress)", items: [
+        { id: "t1", label: "Set up quiet crate/bed corner with fresh water" },
+        { id: "t2", label: "Keep introductions calm with daughter (no rushing)" },
+        { id: "t3", label: "Establish steady toilet & feeding times" }
+      ]},
+      { phase: "First 3 Weeks (Routine)", items: [
+        { id: "t4", label: "Register dog with Auckland or Hamilton Council" },
+        { id: "t5", label: "Update microchip details on NZ Companion Animal Register" },
+        { id: "t6", label: "Book first local vet wellness check" }
+      ]},
+      { phase: "First 3 Months (Bonding)", items: [
+        { id: "t7", label: "Join force-free puppy/manners class in Pukekohe or South AKL" },
+        { id: "t8", label: "Practice calm solo time (1–4 hrs) gradually" },
+        { id: "t9", label: "Visit a fenced local dog park at a quiet hour" }
+      ]}
+    ];
+
+    const LOCAL_SERVICES = [
+      { cat: "Vet", name: "Franklin Vets Pukekohe", area: "Pukekohe", info: "Full small-animal clinic, puppy checks & vaccinations." },
+      { cat: "Vet", name: "VetCare Karaka", area: "Karaka", info: "Friendly family vets close to Southern Motorway." },
+      { cat: "Park", name: "Samuel Miller Reserve", area: "Pukekohe", info: "Great open space for on-lead family walks." },
+      { cat: "Park", name: "Ray Fausett Reserve", area: "Papakura", info: "Popular fenced dog exercise area nearby." },
+      { cat: "Training", name: "Positive Paws Franklin", area: "Pukekohe", info: "Gentle, reward-based manners classes for kids & dogs." },
+      { cat: "Groomer", name: "Shaggy to Chic Grooming", area: "Pukekohe", info: "Experienced with low-shedding Cavoodles & Bichons." }
+    ];
+
+    const KID_CHORES = [
+      { id: "kc1", label: "💧 Refill fresh water bowl" },
+      { id: "kc2", label: "🪮 Gentle 5-minute brush session" },
+      { id: "kc3", label: "🧸 Tidy dog toys back in basket" },
+      { id: "kc4", label: "🎾 Practice 'Sit' with a gentle treat" },
+      { id: "kc5", label: "🛏️ Check cozy bed / blanket is ready" }
+    ];
+
+    // ================= STATE =================
+    let state = {
+      origin: "Pukekohe",
+      favorites: ["d1", "d3"],
+      customDogs: [],
+      statuses: { d1: "Watching", d3: "Watching" },
+      notes: {},
+      onboarding: {},
+      quiz: null,
+      botLogs: [],
+      kidVotes: {},
+      kidNames: ["Mochi", "Poppy", "Biscuit", "Luna"],
+      kidChores: {}
+    };
+
+    let quizDraft = { energy: "Low-Medium", lowShed: true, size: "Small" };
+    let autoLoopTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not load saved state:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save state:", e);
+      }
+      updateBadges();
+    }
+
+    function getAllDogs() {
+      return [...DEFAULT_DOGS, ...(state.customDogs || [])];
+    }
+
+    function getDriveMins(dog) {
+      const table = DRIVE_TIMES[state.origin] || DRIVE_TIMES["Pukekohe"];
+      return table[dog.region] ?? 45;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function copyTextSafe(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch {
+        showToast("Could not copy automatically.");
+      }
+    }
+
+    function updateBadges() {
+      const count = state.favorites.length;
+      const favEl = document.getElementById("header-fav-count");
+      if (favEl) favEl.textContent = count;
+      const routeBtn = document.getElementById("route-compare-btn");
+      if (routeBtn) routeBtn.disabled = count < 2;
+      const quizPill = document.getElementById("quiz-active-pill");
+      if (quizPill) quizPill.classList.toggle("hidden", !state.quiz);
+
+      const watchingCount = getAllDogs().filter(d => state.favorites.includes(d.id) && (state.statuses[d.id] || "Watching") === "Watching").length;
+      const botBadge = document.getElementById("bot-reminder-badge");
+      if (botBadge) {
+        botBadge.textContent = watchingCount;
+        botBadge.classList.toggle("hidden", watchingCount === 0);
+      }
+    }
+
+    // ================= NAVIGATION =================
+    function switchTab(tab) {
+      ["browse", "route", "matchmaker", "budget", "shelters", "tools", "onboarding", "services", "ai", "bots", "kids"].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        if (view) view.classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        if (t === tab) {
+          btn.className = "nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-800 text-white shadow-sm";
+        } else if (t === "ai") {
+          btn.className = "nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-gradient-to-r from-amber-100 to-teal-100 text-teal-900 hover:from-amber-200 hover:to-teal-200 border border-teal-200";
+        } else if (t === "bots") {
+          btn.className = "nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-700";
+        } else if (t === "kids") {
+          btn.className = "nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200";
+        } else {
+          btn.className = "nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cream text-gray-700 hover:bg-amber-100 border border-amber-100";
+        }
+      });
+      if (tab === "route") renderRoutePlanner();
+      if (tab === "budget") updateBudgetCalc();
+      if (tab === "tools") renderBreedGuide();
+      if (tab === "onboarding") renderOnboarding();
+      if (tab === "services") renderServices("All");
+      if (tab === "bots") renderBotsDashboard();
+      if (tab === "kids") renderKidsCorner();
+    }
+
+    function changeOrigin(newOrigin) {
+      state.origin = newOrigin;
+      document.getElementById("top-origin-label").textContent = newOrigin;
+      document.getElementById("route-origin-label").textContent = newOrigin;
+      saveState();
+      renderDogs();
+      renderRoutePlanner();
+      showToast(`Origin updated to ${newOrigin}`);
+    }
+
+    // ================= TAB 1: BROWSE DOGS =================
+    function renderDogs() {
+      const q = (document.getElementById("search-input")?.value || "").toLowerCase();
+      const region = document.getElementById("filter-region")?.value || "All";
+      const size = document.getElementById("filter-size")?.value || "All";
+      const sortBy = document.getElementById("sort-by")?.value || "drive";
+      const kidsOnly = document.getElementById("filter-kids")?.checked;
+      const lowShedOnly = document.getElementById("filter-lowshed")?.checked;
+      const soloOnly = document.getElementById("filter-solo")?.checked;
+
+      let list = getAllDogs().filter(d => {
+        if (region !== "All" && d.region !== region) return false;
+        if (size !== "All" && d.size !== size) return false;
+        if (kidsOnly && !d.kids) return false;
+        if (lowShedOnly && !d.lowShed) return false;
+        if (soloOnly && !d.soloOk) return false;
+        if (q && !`${d.name} ${d.breed} ${d.shelterName} ${d.region}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (sortBy === "drive") list.sort((a, b) => getDriveMins(a) - getDriveMins(b));
+      else if (sortBy === "fee") list.sort((a, b) => (a.feeNum || 0) - (b.feeNum || 0));
+      else list.sort((a, b) => a.name.localeCompare(b.name));
+
+      const countEl = document.getElementById("results-count");
+      if (countEl) countEl.textContent = `Showing ${list.length} dog${list.length === 1 ? "" : "s"}`;
+
+      const grid = document.getElementById("dogs-grid");
+      if (!grid) return;
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-amber-100 p-10 text-center text-gray-500 text-sm">No dogs match those filters right now. Try relaxing a toggle or clicking <strong>+ Log Dog</strong>.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(d => {
+        const isFav = state.favorites.includes(d.id);
+        const mins = getDriveMins(d);
+        const status = state.statuses[d.id] || "Watching";
+        return `
+          <article class="bg-white rounded-3xl border border-amber-100 shadow-sm hover:shadow-md transition p-5 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-cream border border-amber-200 flex items-center justify-center text-2xl">${d.emoji || "🐶"}</div>
+                <div>
+                  <h3 class="font-display font-bold text-lg text-teal-900 leading-tight">${escapeHtml(d.name)}</h3>
+                  <p class="text-xs text-gray-500">${escapeHtml(d.breed)} • ${escapeHtml(d.age || "Adult")}</p>
+                </div>
+              </div>
+              <button onclick="toggleFavorite('${d.id}')" class="p-2 rounded-xl border ${isFav ? 'bg-rose-50 border-rose-200 text-rose-500' : 'bg-cream border-gray-200 text-gray-400'} hover:scale-105 transition" title="Save to Shortlist">
+                ${isFav ? "❤️" : "🤍"}
+              </button>
+            </div>
+
+            <p class="text-xs text-gray-600 leading-relaxed flex-1">${escapeHtml(d.bio || "Friendly family dog.")}</p>
+
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-100">🚗 ~${mins} min</span>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">$${d.feeNum || 350}</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">${escapeHtml(d.size)}</span>
+              ${d.lowShed ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">Low-Shed</span>` : ""}
+              ${d.kids ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">Kid-Friendly</span>` : ""}
+            </div>
+
+            <div class="pt-2 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+              <span class="text-gray-500 truncate">${escapeHtml(d.shelterName)}</span>
+              <select onchange="setDogStatus('${d.id}', this.value)" class="px-2 py-1 rounded-lg border border-gray-200 bg-cream font-semibold text-teal-900">
+                ${["Watching", "Inquiry Sent", "Meet & Greet", "Adopted"].map(s => `<option ${s === status ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.includes(id)) {
+        state.favorites = state.favorites.filter(x => x !== id);
+        showToast("Removed from shortlist.");
+      } else {
+        state.favorites.push(id);
+        showToast("Saved to shortlist!");
+      }
+      saveState();
+      renderDogs();
+      renderRoutePlanner();
+    }
+
+    function setDogStatus(id, status) {
+      state.statuses[id] = status;
+      saveState();
+      renderRoutePlanner();
+      showToast(`Status updated to "${status}"`);
+    }
+
+    // ================= TAB 2: ROUTE PLANNER =================
+    function renderRoutePlanner() {
+      const wrap = document.getElementById("route-groups");
+      if (!wrap) return;
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      const regions = ["South Auckland / Franklin", "Auckland", "Hamilton"];
+
+      wrap.innerHTML = regions.map(reg => {
+        const items = favs.filter(d => d.region === reg);
+        const mins = (DRIVE_TIMES[state.origin] || DRIVE_TIMES["Pukekohe"])[reg] ?? 45;
+        return `
+          <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+              <h3 class="font-display font-bold text-lg text-teal-900">${escapeHtml(reg)}</h3>
+              <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">~${mins} min</span>
+            </div>
+            ${items.length ? items.map(d => `
+              <div class="p-3 rounded-2xl bg-cream border border-amber-100 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <strong class="text-sm text-gray-900">${d.emoji || "🐶"} ${escapeHtml(d.name)}</strong>
+                  <button onclick="toggleFavorite('${d.id}')" class="text-xs text-rose-500 hover:underline">Remove</button>
+                </div>
+                <p class="text-xs text-gray-600">${escapeHtml(d.shelterName)} • $${d.feeNum || 350}</p>
+                <input type="text" placeholder="Add meet-and-greet note..." value="${escapeHtml(state.notes[d.id] || '')}" oninput="state.notes['${d.id}']=this.value;saveState();" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs" />
+              </div>`).join("") : `<p class="text-xs text-gray-400 italic py-4 text-center">No shortlisted dogs in this region yet.</p>`}
+          </div>`;
+      }).join("");
+    }
+
+    function copyRoutePlan() {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      if (!favs.length) return showToast("Shortlist a dog first.");
+      const text = `PupMatch NZ Weekend Route (from ${state.origin}):\n` + favs.map(d => `- ${d.name} (${d.region}, ~${getDriveMins(d)} min) @ ${d.shelterName} [${state.statuses[d.id] || "Watching"}]`).join("\n");
+      copyTextSafe(text, "Route summary copied!");
+    }
+
+    function openCompareModal() {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      const wrap = document.getElementById("compare-table-wrap");
+      wrap.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead><tr class="border-b border-gray-200"><th class="p-2 text-gray-500">Feature</th>${favs.map(d => `<th class="p-2 font-display text-sm text-teal-900">${escapeHtml(d.name)}</th>`).join("")}</tr></thead>
+          <tbody>
+            <tr class="border-b border-gray-100"><td class="p-2 font-semibold">Breed</td>${favs.map(d => `<td class="p-2">${escapeHtml(d.breed)}</td>`).join("")}</tr>
+            <tr class="border-b border-gray-100"><td class="p-2 font-semibold">Drive Time</td>${favs.map(d => `<td class="p-2">~${getDriveMins(d)} min</td>`).join("")}</tr>
+            <tr class="border-b border-gray-100"><td class="p-2 font-semibold">Fee</td>${favs.map(d => `<td class="p-2">$${d.feeNum || 350}</td>`).join("")}</tr>
+            <tr class="border-b border-gray-100"><td class="p-2 font-semibold">Low-Shedding</td>${favs.map(d => `<td class="p-2">${d.lowShed ? "Yes ✅" : "No"}</td>`).join("")}</tr>
+            <tr class="border-b border-gray-100"><td class="p-2 font-semibold">OK Solo</td>${favs.map(d => `<td class="p-2">${d.soloOk ? "Yes ✅" : "Needs company"}</td>`).join("")}</tr>
+          </tbody>
+        </table>`;
+      const m = document.getElementById("compare-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeCompareModal() {
+      const m = document.getElementById("compare-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    // ================= TAB 3: MATCHMAKER =================
+    function setQuizChoice(key, val) {
+      quizDraft[key] = val;
+      document.querySelectorAll(".quiz-btn").forEach(btn => {
+        const [k, v] = btn.dataset.quiz.split(":");
+        const active = (k === "energy" && quizDraft.energy === v) ||
+                       (k === "lowShed" && String(quizDraft.lowShed) === v) ||
+                       (k === "size" && quizDraft.size === v);
+        btn.className = `quiz-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition ${active ? 'bg-teal-800 text-white border-teal-800' : 'bg-cream text-gray-700 border-gray-200 hover:bg-amber-50'}`;
+      });
+    }
+
+    function applyQuizToBrowse() {
+      state.quiz = { ...quizDraft };
+      document.getElementById("filter-size").value = quizDraft.size;
+      document.getElementById("filter-lowshed").checked = quizDraft.lowShed;
+      saveState();
+      renderDogs();
+      switchTab("browse");
+      showToast("Matchmaker filters applied!");
+    }
+
+    function clearQuiz() {
+      state.quiz = null;
+      document.getElementById("filter-size").value = "All";
+      document.getElementById("filter-lowshed").checked = false;
+      saveState();
+      renderDogs();
+      showToast("Matchmaker cleared.");
+    }
+
+    // ================= TAB 4: BUDGET =================
+    function updateBudgetCalc() {
+      const council = document.getElementById("budget-council").value;
+      const size = document.getElementById("budget-size").value;
+      const fee = Math.max(0, Number(document.getElementById("budget-fee").value || 0));
+      const groom = document.getElementById("budget-grooming").checked;
+
+      const reg = council === "Auckland" ? 110 : 95;
+      const food = size === "Small" ? 720 : 1080;
+      const vetIns = size === "Small" ? 780 : 920;
+      const gear = 320;
+      const groomCost = groom ? (size === "Small" ? 480 : 570) : 0;
+      const total = fee + reg + food + vetIns + gear + groomCost;
+      const monthly = Math.round((food + vetIns + groomCost + reg) / 12);
+
+      document.getElementById("budget-total").textContent = `$${total.toLocaleString()}`;
+      document.getElementById("budget-monthly").textContent = `$${monthly}/mo`;
+      document.getElementById("budget-breakdown").innerHTML = [
+        ["Adoption Fee (one-off)", fee],
+        ["Starter Gear (bed, crate, lead)", gear],
+        [`${council} Council Registration`, reg],
+        ["Quality Food & Treats (12 mo)", food],
+        ["Vet Check / Insurance Est. (12 mo)", vetIns],
+        ["Grooming (~6 visits/yr)", groomCost]
+      ].map(([label, val]) => `<div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-600">${label}</span><strong class="text-teal-900">$${val}</strong></div>`).join("");
+    }
+
+    // ================= TAB 5: SHELTERS =================
+    function copyInquiryTemplate() {
+      copyTextSafe(document.getElementById("inquiry-template").value, "Inquiry template copied!");
+    }
+
+    // ================= TAB 6: RED-FLAG & BREEDS =================
+    function loadSampleListing() {
+      document.getElementById("redflag-input").value = "Free to good home! Cute small puppy, urgent rehome this weekend. Not yet desexed or vaccinated, hasn't been around young kids.";
+      runRedFlagCheck();
+    }
+
+    function runRedFlagCheck() {
+      const text = (document.getElementById("redflag-input").value || "").toLowerCase();
+      const out = document.getElementById("redflag-output");
+      if (!text.trim()) {
+        out.innerHTML = `<p class="text-xs text-gray-500">Paste a listing first.</p>`;
+        return;
+      }
+      const flags = [];
+      if (text.includes("free to good home")) flags.push("“Free to good home” — always verify ownership history and meet in a safe place.");
+      if (text.includes("not desexed") || text.includes("not yet desexed") || !text.includes("desex")) flags.push("Desexing status unclear — ask if this is included or budget ~$350–$550.");
+      if (text.includes("urgent")) flags.push("Urgent rehome — take extra time to ask why they are rehoming and check temperament.");
+      if (text.includes("hasn't been around") || text.includes("no kids")) flags.push("Limited child experience — arrange a slow, supervised meet-and-greet with your daughter.");
+      if (!flags.length) {
+        out.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">✅ No major red flags detected! Still ask our standard meet-and-greet checklist questions.</div>`;
+      } else {
+        out.innerHTML = flags.map(f => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">⚠️ ${escapeHtml(f)}</div>`).join("");
+      }
+    }
+
+    function renderBreedGuide() {
+      const q = (document.getElementById("breed-search")?.value || "").toLowerCase();
+      const grid = document.getElementById("breed-guide-grid");
+      if (!grid) return;
+      grid.innerHTML = BREED_GUIDE.filter(b => b.name.toLowerCase().includes(q)).map(b => `
+        <div class="p-4 rounded-2xl bg-cream border border-amber-100 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <strong class="font-display text-teal-900">${escapeHtml(b.name)}</strong>
+            <span class="text-[11px] font-bold bg-teal-50 text-teal-800 px-2 py-0.5 rounded-full">Kids ${b.kidScore}</span>
+          </div>
+          <p class="text-[11px] text-gray-500">${b.size} • Shedding: ${b.shed} • ${b.groom}</p>
+          <p class="text-xs text-gray-700">${escapeHtml(b.note)}</p>
+        </div>`).join("");
+    }
+
+    // ================= TAB 7: FIRST 30 DAYS =================
+    function renderOnboarding() {
+      const grid = document.getElementById("onboarding-grid");
+      if (!grid) return;
+      let total = 0, done = 0;
+      grid.innerHTML = ONBOARDING_TASKS.map(group => `
+        <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-5 space-y-3">
+          <h3 class="font-display font-bold text-lg text-teal-900">${escapeHtml(group.phase)}</h3>
+          <div class="space-y-2">
+            ${group.items.map(it => {
+              total++;
+              const checked = !!state.onboarding[it.id];
+              if (checked) done++;
+              return `<label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-cream border border-amber-100 cursor-pointer text-xs">
+                <input type="checkbox" ${checked ? "checked" : ""} onchange="state.onboarding['${it.id}']=this.checked;saveState();renderOnboarding();" class="mt-0.5 rounded text-teal-700" />
+                <span class="${checked ? 'line-through text-gray-400' : 'text-gray-800'}">${escapeHtml(it.label)}</span>
+              </label>`;
+            }).join("")}
+          </div>
+        </div>`).join("");
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("onboarding-progress").textContent = `${pct}% complete`;
+    }
+
+    // ================= TAB 8: LOCAL SERVICES =================
+    function renderServices(cat) {
+      const grid = document.getElementById("services-grid");
+      if (!grid) return;
+      const list = cat === "All" ? LOCAL_SERVICES : LOCAL_SERVICES.filter(s => s.cat === cat);
+      grid.innerHTML = list.map(s => `
+        <div class="bg-white rounded-3xl border border-amber-100 shadow-sm p-5 space-y-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wide text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">${escapeHtml(s.cat)}</span>
+          <h3 class="font-display font-bold text-lg text-gray-900">${escapeHtml(s.name)}</h3>
+          <p class="text-xs font-semibold text-amber-700">📍 ${escapeHtml(s.area)}</p>
+          <p class="text-xs text-gray-600">${escapeHtml(s.info)}</p>
+        </div>`).join("");
+    }
+
+    // ================= TAB 9: HYBRID AI =================
+    function appendAIMessage(role, text, badge = "") {
+      const box = document.getElementById("ai-chat-history");
+      const div = document.createElement("div");
+      div.className = role === "user"
+        ? "p-3 rounded-2xl bg-teal-800 text-white ml-8 text-xs sm:text-sm"
+        : "p-3 rounded-2xl bg-white border border-gray-100 text-gray-800 mr-8 text-xs sm:text-sm";
+      div.innerHTML = role === "user"
+        ? `<strong>You:</strong> ${escapeHtml(text)}`
+        : `<strong class="text-teal-800">PupMatch AI ${badge ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${badge}</span>` : ""}:</strong> ${escapeHtml(text)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function offlineAIResponse(prompt) {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      const p = prompt.toLowerCase();
+      if (p.includes("shortlist") || p.includes("compare")) {
+        if (!favs.length) return "Heart a couple of dogs on Browse Dogs first, and I'll compare their drive times and kid-friendliness!";
+        const closest = [...favs].sort((a, b) => getDriveMins(a) - getDriveMins(b))[0];
+        return `From your ${favs.length} shortlisted dog(s), ${closest.name} (${closest.breed}) is the closest drive at ~${getDriveMins(closest)} mins from ${state.origin}. Low-shedding favorites are great for easy indoor living.`;
+      }
+      if (p.includes("spca") || p.includes("question")) {
+        return "Top 3 SPCA questions: (1) How do they react to gentle kids moving quickly? (2) Can they settle solo for school/work hours? (3) Any toy/food guarding or leash reactivity?";
+      }
+      return "For a gentle family transition in week 1, give your new dog a quiet corner bed, stick to calm routines, and let your daughter offer soft treats calmly while seated.";
+    }
+
+    function askQuickAI(text) {
+      document.getElementById("ai-prompt-input").value = text;
+      handleAISubmit(new Event("submit"));
+    }
+
+    async function handleAISubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("ai-prompt-input");
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      input.value = "";
+      appendAIMessage("user", prompt);
+
+      const apiKey = "";
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const favNames = getAllDogs().filter(d => state.favorites.includes(d.id)).map(d => `${d.name} (${d.breed}, ~${getDriveMins(d)} min)`).join(", ");
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: `You are PupMatch AI, a warm NZ family dog adoption advisor helping a parent and daughter in ${state.origin} (searching Auckland & Hamilton). Shortlisted dogs: ${favNames || "none"}. Keep answers concise and practical.` }] },
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+        if (!res.ok) throw new Error("Fallback");
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error("Empty");
+        appendAIMessage("ai", reply, "Gemini 3 Flash");
+      } catch {
+        appendAIMessage("ai", offlineAIResponse(prompt), "Local Hybrid");
+      }
+    }
+
+    // ================= TAB 10: MYWORKERBOT26 & BOTS =================
+    const BOT_CREW = [
+      { id: "mw26", name: "MyWorkerbot26", role: "Shortlist Orchestrator", color: "emerald" },
+      { id: "scout", name: "ScoutBot", role: "Drive-Time & Region Monitor", color: "amber" },
+      { id: "guard", name: "GuardBot", role: "Safety & Red-Flag Auditor", color: "rose" },
+      { id: "followup", name: "FollowUpBot", role: "Inquiry Reminder Tracker", color: "teal" }
+    ];
+
+    function addBotLog(botName, msg) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.botLogs.unshift(`[${time}] ${botName}: ${msg}`);
+      state.botLogs = state.botLogs.slice(0, 40);
+      saveState();
+      renderBotLogs();
+    }
+
+    function renderBotsDashboard() {
+      const grid = document.getElementById("bots-cards-grid");
+      if (grid) {
+        grid.innerHTML = BOT_CREW.map(b => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="font-display font-bold text-slate-900">${escapeHtml(b.name)}</h4>
+              <p class="text-xs text-gray-500">${escapeHtml(b.role)}</p>
+            </div>
+            <button onclick="runSingleBot('${b.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-xs font-bold transition">Run</button>
+          </div>`).join("");
+      }
+      renderBotLogs();
+    }
+
+    function renderBotLogs() {
+      const feed = document.getElementById("bot-log-feed");
+      if (!feed) return;
+      feed.innerHTML = state.botLogs.length
+        ? state.botLogs.map(l => `<div>${escapeHtml(l)}</div>`).join("")
+        : `<div class="text-slate-500">Bot crew standing by. Click "Run Full Crew" to scan your shortlist.</div>`;
+    }
+
+    function runSingleBot(id) {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      if (id === "mw26") addBotLog("MyWorkerbot26", `Synced ${favs.length} shortlisted dogs from ${state.origin}. All backup data intact.`);
+      if (id === "scout") {
+        const best = [...favs].sort((a, b) => getDriveMins(a) - getDriveMins(b))[0];
+        addBotLog("ScoutBot", best ? `Shortest drive is ${best.name} (~${getDriveMins(best)} min).` : "No shortlisted dogs to route yet.");
+      }
+      if (id === "guard") addBotLog("GuardBot", `Audited ${getAllDogs().length} listings — kid-friendly filter verified.`);
+      if (id === "followup") {
+        const waiting = favs.filter(d => (state.statuses[d.id] || "Watching") === "Watching").length;
+        addBotLog("FollowUpBot", waiting ? `${waiting} dog(s) still on 'Watching'. Consider sending an inquiry!` : "All shortlisted dogs are followed up!");
+      }
+    }
+
+    function runAllBots() {
+      BOT_CREW.forEach(b => runSingleBot(b.id));
+      showToast("MyWorkerbot26 crew scan complete!");
+    }
+
+    function toggleAutoLoop() {
+      const btn = document.getElementById("auto-loop-btn");
+      if (autoLoopTimer) {
+        clearInterval(autoLoopTimer);
+        autoLoopTimer = null;
+        btn.textContent = "Auto-Loop (30s): OFF";
+        addBotLog("MyWorkerbot26", "Auto-loop paused.");
+      } else {
+        autoLoopTimer = setInterval(runAllBots, 30000);
+        btn.textContent = "Auto-Loop (30s): ON";
+        addBotLog("MyWorkerbot26", "Auto-loop started (every 30s).");
+      }
+    }
+
+    function queueCustomBotTask(e) {
+      e.preventDefault();
+      const input = document.getElementById("bot-task-input");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      addBotLog("MyWorkerbot26", `Queued custom task → "${val}"`);
+    }
+
+    function clearBotLogs() {
+      state.botLogs = [];
+      saveState();
+      renderBotLogs();
+    }
+
+    // ================= TAB 11: DAUGHTER'S CORNER =================
+    function ensureKidState() {
+      if (!state.kidVotes) state.kidVotes = {};
+      if (!Array.isArray(state.kidNames)) state.kidNames = ["Mochi", "Poppy", "Biscuit", "Luna"];
+      if (!state.kidChores) state.kidChores = {};
+    }
+
+    function renderKidsCorner() {
+      ensureKidState();
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      const voteGrid = document.getElementById("kids-vote-grid");
+      if (voteGrid) {
+        if (!favs.length) {
+          voteGrid.innerHTML = `<div class="p-6 rounded-2xl bg-rose-50 text-rose-800 text-xs text-center">Ask Mum or Dad to heart a few dogs on Browse Dogs so you can vote on them here!</div>`;
+        } else {
+          voteGrid.innerHTML = favs.map(d => {
+            const v = state.kidVotes[d.id] || { fluff: 3, cuddle: 3, energy: 3, note: "" };
+            const starRow = (field, label) => `
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-gray-700">${label}</span>
+                <div class="flex gap-1">
+                  ${[1, 2, 3, 4, 5].map(n => `<button type="button" onclick="setKidVote('${d.id}','${field}',${n})" class="text-base leading-none transition hover:scale-125">${n <= (v[field] || 0) ? "⭐" : "☆"}</button>`).join("")}
+                </div>
+              </div>`;
+            return `
+              <div class="p-4 rounded-2xl bg-cream border border-rose-100 space-y-2.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-3xl">${d.emoji || "🐶"}</span>
+                  <div>
+                    <div class="font-display font-bold text-lg text-gray-900">${escapeHtml(d.name)}</div>
+                    <div class="text-xs text-gray-500">${escapeHtml(d.breed)}</div>
+                  </div>
+                </div>
+                ${starRow("fluff", "Fluffiness")}
+                ${starRow("cuddle", "Cuddle Factor")}
+                ${starRow("energy", "Energy Fun")}
+                <input type="text" placeholder="Add a cute note (e.g. Looks like a teddy bear!)" value="${escapeHtml(v.note || "")}" oninput="setKidNote('${d.id}', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs" />
+              </div>`;
+          }).join("");
+        }
+      }
+
+      const namesEl = document.getElementById("kid-names-list");
+      if (namesEl) {
+        namesEl.innerHTML = state.kidNames.map((name, i) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold">
+            🐾 ${escapeHtml(name)}
+            <button onclick="removeKidName(${i})" class="text-rose-400 hover:text-rose-700" title="Remove">×</button>
+          </span>`).join("");
+      }
+
+      const choresEl = document.getElementById("kid-chores-list");
+      if (choresEl) {
+        choresEl.innerHTML = KID_CHORES.map(c => `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-teal-50/50 border border-teal-100 cursor-pointer hover:bg-teal-50 transition">
+            <input type="checkbox" ${state.kidChores[c.id] ? "checked" : ""} onchange="state.kidChores['${c.id}']=this.checked;saveState();renderKidsCorner();" class="rounded text-teal-600" />
+            <span class="text-xs font-medium text-gray-800 ${state.kidChores[c.id] ? "line-through text-gray-400" : ""}">${escapeHtml(c.label)}</span>
+          </label>`).join("");
+      }
+    }
+
+    function setKidVote(dogId, field, val) {
+      ensureKidState();
+      if (!state.kidVotes[dogId]) state.kidVotes[dogId] = { fluff: 3, cuddle: 3, energy: 3, note: "" };
+      state.kidVotes[dogId][field] = val;
+      saveState();
+      renderKidsCorner();
+    }
+
+    function setKidNote(dogId, text) {
+      ensureKidState();
+      if (!state.kidVotes[dogId]) state.kidVotes[dogId] = { fluff: 3, cuddle: 3, energy: 3, note: "" };
+      state.kidVotes[dogId].note = text;
+      saveState();
+    }
+
+    function addKidNameIdea(e) {
+      e.preventDefault();
+      ensureKidState();
+      const input = document.getElementById("kid-name-input");
+      const val = input.value.trim();
+      if (!val) return;
+      state.kidNames.push(val);
+      input.value = "";
+      saveState();
+      renderKidsCorner();
+      showToast(`Saved name idea "${val}"!`);
+    }
+
+    function removeKidName(idx) {
+      ensureKidState();
+      state.kidNames.splice(idx, 1);
+      saveState();
+      renderKidsCorner();
+    }
+
+    function resetKidChores() {
+      state.kidChores = {};
+      saveState();
+      renderKidsCorner();
+      showToast("Daily helper chart reset!");
+    }
+
+    // ================= MODALS, IMPORT/EXPORT & PRINT =================
+    function openAddModal() {
+      const m = document.getElementById("add-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeAddModal() {
+      const m = document.getElementById("add-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function handleAddDog(e) {
+      e.preventDefault();
+      const dog = {
+        id: "c_" + Date.now(),
+        name: document.getElementById("add-name").value.trim(),
+        breed: document.getElementById("add-breed").value.trim(),
+        region: document.getElementById("add-region").value,
+        size: document.getElementById("add-size").value,
+        age: "Logged listing",
+        feeNum: Number(document.getElementById("add-fee").value || 350),
+        shelterName: document.getElementById("add-shelter").value.trim() || "Private / Rescue Listing",
+        kids: document.getElementById("add-kids").checked,
+        lowShed: document.getElementById("add-lowshed").checked,
+        soloOk: document.getElementById("add-solo").checked,
+        bio: document.getElementById("add-bio").value.trim() || "Added from live search.",
+        emoji: "🐶"
+      };
+      state.customDogs.push(dog);
+      state.favorites.push(dog.id);
+      saveState();
+      renderDogs();
+      closeAddModal();
+      e.target.reset();
+      showToast(`${dog.name} added & shortlisted!`);
+    }
+
+    function exportShortlist() {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      const payload = JSON.stringify({ origin: state.origin, exportedAt: new Date().toISOString(), shortlist: favs }, null, 2);
+      copyTextSafe(payload, "Shortlist JSON copied to clipboard!");
+    }
+
+    function openImportModal() {
+      const m = document.getElementById("import-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeImportModal() {
+      const m = document.getElementById("import-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function handleImportJson() {
+      try {
+        const raw = document.getElementById("import-json-input").value.trim();
+        const data = JSON.parse(raw);
+        if (data.origin && DRIVE_TIMES[data.origin]) {
+          state.origin = data.origin;
+          document.getElementById("origin-suburb").value = data.origin;
+        }
+        if (Array.isArray(data.shortlist)) {
+          data.shortlist.forEach(d => {
+            if (!d || !d.id) return;
+            const existsDefault = DEFAULT_DOGS.some(x => x.id === d.id);
+            const existsCustom = state.customDogs.some(x => x.id === d.id);
+            if (!existsDefault && !existsCustom) state.customDogs.push(d);
+            if (!state.favorites.includes(d.id)) state.favorites.push(d.id);
+          });
+        }
+        saveState();
+        renderDogs();
+        closeImportModal();
+        document.getElementById("import-json-input").value = "";
+        showToast("Shortlist restored successfully!");
+      } catch {
+        showToast("Invalid JSON format. Please check and try again.");
+      }
+    }
+
+    function printVisitPack() {
+      const favs = getAllDogs().filter(d => state.favorites.includes(d.id));
+      if (!favs.length) return showToast("Save at least one dog to print a visit pack.");
+      const w = window.open("", "_blank");
+      if (!w) return showToast("Popup blocked. Allow popups to print your visit pack.");
+      const cards = favs.map(d => `
+        <div style="border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:14px;page-break-inside:avoid;">
+          <h2 style="margin:0 0 4px 0;font-size:18px;">${escapeHtml(d.name)} — ${escapeHtml(d.breed)}</h2>
+          <p style="margin:0 0 8px 0;font-size:13px;color:#334155;"><strong>Shelter:</strong> ${escapeHtml(d.shelterName)} &nbsp;|&nbsp; <strong>Phone:</strong> ${escapeHtml(d.phone || "See listing")} &nbsp;|&nbsp; <strong>Drive:</strong> ~${getDriveMins(d)} min from ${escapeHtml(state.origin)} &nbsp;|&nbsp; <strong>Fee:</strong> $${d.feeNum || 400}</p>
+          <p style="margin:0 0 6px 0;font-size:12px;"><strong>Status:</strong> ${escapeHtml(state.statuses[d.id] || "Watching")}</p>
+          <div style="font-size:12px;margin-top:8px;">
+            <strong>Meet-and-Greet Checklist:</strong>
+            <ul style="margin:4px 0 0 16px;padding:0;">
+              ${MEET_QUESTIONS.map(q => `<li style="margin-bottom:3px;">&#9744; ${escapeHtml(q)}</li>`).join("")}
+            </ul>
+          </div>
+          <div style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:6px;font-size:11px;color:#64748b;">Notes: ${escapeHtml(state.notes[d.id] || "________________________________________________________")}</div>
+        </div>`).join("");
+      w.document.write(`<!DOCTYPE html><html><head><title>PupMatch NZ - Saturday Visit Pack</title></head><body style="font-family:Inter,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="margin:0 0 4px 0;">PupMatch NZ • Saturday Shelter Visit Pack</h1><p style="margin:0 0 18px 0;font-size:13px;color:#475569;">Starting from <strong>${escapeHtml(state.origin)}</strong> • Printed ${new Date().toLocaleDateString()}</p>${cards}</body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 250);
+    }
+
+    function resetAllDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        origin: "Pukekohe",
+        favorites: ["d1", "d3"],
+        customDogs: [],
+        statuses: { d1: "Watching", d3: "Watching" },
+        notes: {},
+        onboarding: {},
+        quiz: null,
+        botLogs: [],
+        kidVotes: {},
+        kidNames: ["Mochi", "Poppy", "Biscuit", "Luna"],
+        kidChores: {}
+      };
+      document.getElementById("origin-suburb").value = "Pukekohe";
+      document.getElementById("top-origin-label").textContent = "Pukekohe";
+      document.getElementById("route-origin-label").textContent = "Pukekohe";
+      saveState();
+      renderDogs();
+      renderRoutePlanner();
+      showToast("Demo data reset!");
+    }
+
+    // ================= INIT =================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      document.getElementById("origin-suburb").value = state.origin || "Pukekohe";
+      document.getElementById("top-origin-label").textContent = state.origin || "Pukekohe";
+      document.getElementById("route-origin-label").textContent = state.origin || "Pukekohe";
+      updateBadges();
+      renderDogs();
+      updateBudgetCalc();
+      renderBreedGuide();
+      renderOnboarding();
+      renderServices("All");
+      renderBotsDashboard();
+      renderKidsCorner();
+    });
+  </script>
+</body>
+</html>

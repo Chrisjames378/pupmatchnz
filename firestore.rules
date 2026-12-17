@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chris.james378@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidProduct(data) {
+      return data.keys().hasAll(['sku', 'name', 'category', 'subtitle', 'description', 'imageUrl', 'variants']) &&
+        data.keys().hasOnly(['sku', 'name', 'category', 'subtitle', 'description', 'materials', 'sizingNote', 'imageUrl', 'badge', 'featured', 'variants', 'updatedAt']) &&
+        data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 32 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 50 &&
+        data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 800 &&
+        data.imageUrl is string && data.imageUrl.size() <= 300 &&
+        data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 10 &&
+        (!('materials' in data) || (data.materials is string && data.materials.size() <= 300)) &&
+        (!('sizingNote' in data) || (data.sizingNote is string && data.sizingNote.size() <= 300)) &&
+        (!('badge' in data) || (data.badge is string && data.badge.size() <= 40)) &&
+        (!('featured' in data) || data.featured is bool);
+    }
+
+    function isValidCustomerMap(cust) {
+      return cust is map &&
+        cust.keys().hasAll(['fullName', 'email', 'phone', 'address', 'suburb', 'postcode']) &&
+        cust.keys().hasOnly(['fullName', 'email', 'phone', 'address', 'suburb', 'postcode']) &&
+        cust.fullName is string && cust.fullName.size() >= 1 && cust.fullName.size() <= 80 &&
+        cust.email is string && cust.email.size() >= 3 && cust.email.size() <= 120 &&
+        cust.phone is string && cust.phone.size() >= 4 && cust.phone.size() <= 30 &&
+        cust.address is string && cust.address.size() >= 1 && cust.address.size() <= 140 &&
+        cust.suburb is string && cust.suburb.size() >= 1 && cust.suburb.size() <= 60 &&
+        cust.postcode is string && cust.postcode.size() >= 2 && cust.postcode.size() <= 12;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'status', 'customer', 'deliveryMethod',
+          'paymentMethod', 'shelterMealDonation', 'items', 'subtotalNzd',
+          'discountNzd', 'shippingNzd', 'donationNzd', 'totalNzd', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'userId', 'status', 'customer', 'deliveryMethod',
+          'paymentMethod', 'promoCode', 'shelterMealDonation', 'items',
+          'subtotalNzd', 'discountNzd', 'shippingNzd', 'donationNzd',
+          'totalNzd', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 24 &&
+        data.orderNumber.matches('^PM-[0-9]+$') &&
+        data.userId is string && data.userId.size() >= 6 && data.userId.size() <= 128 &&
+        data.status in ['Confirmed', 'Packing', 'Dispatched', 'Delivered'] &&
+        isValidCustomerMap(data.customer) &&
+        data.deliveryMethod in ['nz_courier', 'pukekohe_pickup'] &&
+        data.paymentMethod in ['card', 'bank_transfer', 'pickup_cash'] &&
+        (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 24)) &&
+        data.shelterMealDonation is bool &&
+        data.items is list && data.items.size() <= 30 &&
+        (data.items.size() > 0 || data.shelterMealDonation == true) &&
+        data.subtotalNzd is number && data.subtotalNzd >= 0 &&
+        data.discountNzd is number && data.discountNzd >= 0 &&
+        data.shippingNzd is number && data.shippingNzd >= 0 &&
+        data.donationNzd is number && data.donationNzd >= 0 &&
+        data.totalNzd is number && data.totalNzd >= 0 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'userId', 'origin', 'favorites', 'statuses', 'notes',
+          'onboarding', 'botLogs', 'kidVotes', 'kidNames', 'kidChores', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'origin', 'favorites', 'statuses', 'notes',
+          'onboarding', 'quiz', 'botLogs', 'kidVotes', 'kidNames', 'kidChores', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.origin in ['Pukekohe', 'Papakura / South Auckland', 'Auckland Central', 'Hamilton'] &&
+        data.favorites is list && data.favorites.size() <= 50 &&
+        (data.favorites.size() == 0 || data.favorites[0] is string) &&
+        data.statuses is map &&
+        data.notes is map &&
+        data.onboarding is map &&
+        (!('quiz' in data) || data.quiz == null || data.quiz is map) &&
+        data.botLogs is list && data.botLogs.size() <= 40 &&
+        (data.botLogs.size() == 0 || data.botLogs[0] is string) &&
+        data.kidVotes is map &&
+        data.kidNames is list && data.kidNames.size() <= 30 &&
+        (data.kidNames.size() == 0 || data.kidNames[0] is string) &&
+        data.kidChores is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomDog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'breed', 'region', 'size', 'feeNum',
+          'shelterName', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'breed', 'region', 'size', 'age', 'feeNum',
+          'shelterName', 'phone', 'url', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+        data.breed is string && data.breed.size() >= 1 && data.breed.size() <= 80 &&
+        data.region in ['South Auckland / Franklin', 'Auckland', 'Hamilton'] &&
+        data.size in ['Small', 'Medium'] &&
+        (!('age' in data) || (data.age is string && data.age.size() <= 30)) &&
+        data.feeNum is number && data.feeNum >= 0 && data.feeNum <= 5000 &&
+        data.shelterName is string && data.shelterName.size() <= 80 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        (!('url' in data) || (data.url is string && data.url.size() <= 300)) &&
+        data.kids is bool &&
+        data.lowShed is bool &&
+        data.soloOk is bool &&
+        data.energy in ['Low-Medium', 'Medium'] &&
+        data.bio is string && data.bio.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    // Storefront Catalog
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Customer Orders (PII Isolated to Owner & Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(orderId) &&
+        isVerifiedUser() &&
+        isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'Confirmed' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(orderId) &&
+        isAdmin() &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Family Adoption Workspaces
+    match /workspaces/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // User-Logged Custom Dog Listings
+    match /customDogs/{dogId} {
+      allow get: if isValidId(dogId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(dogId) &&
+        isVerifiedUser() &&
+        isValidCustomDog(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(dogId) &&
+        isVerifiedUser() &&
+        existing().ownerId == request.auth.uid &&
+        isValidCustomDog(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(dogId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Admin Roster (Read-only by self)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
