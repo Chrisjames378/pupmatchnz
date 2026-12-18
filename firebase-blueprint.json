@@ -87,12 +87,25 @@
         "ownerId": { "type": "string", "minLength": 6, "maxLength": 128 },
         "name": { "type": "string", "minLength": 1, "maxLength": 50 },
         "breed": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "region": { "type": "string", "enum": ["South Auckland / Franklin", "Auckland", "Hamilton"] },
+        "region": {
+          "type": "string",
+          "enum": [
+            "South Auckland / Franklin",
+            "Auckland",
+            "Hamilton",
+            "Bay of Plenty / Tauranga",
+            "Northland / Whangārei",
+            "Wellington / Lower North Island",
+            "Christchurch / South Island"
+          ]
+        },
         "size": { "type": "string", "enum": ["Small", "Medium"] },
         "age": { "type": "string", "maxLength": 30 },
         "feeNum": { "type": "number" },
         "shelterName": { "type": "string", "maxLength": 80 },
+        "shelterAddress": { "type": "string", "maxLength": 160 },
         "phone": { "type": "string", "maxLength": 30 },
+        "photoUrl": { "type": "string", "maxLength": 300 },
         "url": { "type": "string", "maxLength": 300 },
         "kids": { "type": "boolean" },
         "lowShed": { "type": "boolean" },
@@ -101,7 +114,73 @@
         "bio": { "type": "string", "maxLength": 300 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "name", "breed", "region", "size", "feeNum", "shelterName", "kids", "lowShed", "soloOk", "energy", "bio", "createdAt"]
+      "required": ["ownerId", "name", "breed", "region", "size", "feeNum", "shelterName", "shelterAddress", "phone", "kids", "lowShed", "soloOk", "energy", "bio", "createdAt"]
+    },
+    "AdoptionApplication": {
+      "title": "AdoptionApplication",
+      "description": "Online or offline shelter adoption application submitted by a family.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "dogId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "dogName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "dogBreed": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shelterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shelterPhone": { "type": "string", "maxLength": 30 },
+        "shelterAddress": { "type": "string", "maxLength": 160 },
+        "region": {
+          "type": "string",
+          "enum": [
+            "South Auckland / Franklin",
+            "Auckland",
+            "Hamilton",
+            "Bay of Plenty / Tauranga",
+            "Northland / Whangārei",
+            "Wellington / Lower North Island",
+            "Christchurch / South Island"
+          ]
+        },
+        "mode": { "type": "string", "enum": ["online", "offline"] },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "homeAddress": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "originSuburb": {
+          "type": "string",
+          "enum": ["Pukekohe", "Papakura / South Auckland", "Auckland Central", "Hamilton"]
+        },
+        "kidsAges": { "type": "string", "maxLength": 80 },
+        "fencingType": { "type": "string", "maxLength": 80 },
+        "soloHours": { "type": "string", "maxLength": 40 },
+        "handoverMethod": {
+          "type": "string",
+          "enum": ["drive_to_shelter", "meet_halfway", "pet_flight_courier"]
+        },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "dogId",
+        "dogName",
+        "dogBreed",
+        "shelterName",
+        "shelterPhone",
+        "shelterAddress",
+        "region",
+        "mode",
+        "applicantName",
+        "email",
+        "phone",
+        "homeAddress",
+        "originSuburb",
+        "kidsAges",
+        "fencingType",
+        "soloHours",
+        "handoverMethod",
+        "notes",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -120,6 +199,10 @@
     "/customDogs/{dogId}": {
       "schema": { "$ref": "#/entities/CustomDog" },
       "description": "User-logged rescue dog listings, restricted to the owning user."
+    },
+    "/adoptionApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/AdoptionApplication" },
+      "description": "User adoption application forms containing PII, restricted to the owning user."
     }
   }
 }

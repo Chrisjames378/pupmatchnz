@@ -34,6 +34,7 @@
 
 @media print {
   header,
+  footer,
   .no-print {
     display: none !important;
   }
@@ -41,7 +42,51 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
+  .print-modal-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    display: block !important;
+  }
   .print-only-area {
     display: block !important;
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+}
+
+@keyframes pupmatch-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(0deg) scale(0.85);
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 24px), 95vh, 0) rotate(var(--spin-deg, 320deg)) scale(1);
+  }
+}
+
+.confetti-particle {
+  animation-name: pupmatch-confetti-fall;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-particle {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }

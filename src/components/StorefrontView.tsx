@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Minus, Plus, Search, X } from 'lucide-react';
-import type { Product, ProductCategory, ProductVariant } from '../types';
+import { useCart } from '../context/CartContext';
+import type { Product, ProductCategory } from '../types';
 
 interface StorefrontViewProps {
   products: Product[];
-  onAddToBag: (product: Product, variant: ProductVariant, quantity: number) => void;
   onGoToAdopt: () => void;
 }
 
@@ -42,9 +42,9 @@ function ProductImage({ src, alt }: { src: string; alt: string }) {
 
 export const StorefrontView: React.FC<StorefrontViewProps> = ({
   products,
-  onAddToBag,
   onGoToAdopt,
 }) => {
+  const { addToBag, getItemQtyInBag } = useCart();
   const [bannerOpen, setBannerOpen] = useState(true);
   const [activeCategory, setActiveCategory] = useState<'All' | ProductCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,6 +231,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               const primaryVariant = product.variants[0];
               const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
               const outOfStock = totalStock <= 0;
+              const inBagPrimary = primaryVariant
+                ? getItemQtyInBag(product.id, primaryVariant.id)
+                : 0;
+              const primaryAtMax =
+                Boolean(primaryVariant) && inBagPrimary >= (primaryVariant?.stock ?? 0);
 
               return (
                 <article
@@ -291,11 +296,17 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          disabled={!primaryVariant || primaryVariant.stock <= 0}
-                          onClick={() => primaryVariant && onAddToBag(product, primaryVariant, 1)}
-                          className="px-3.5 py-2 rounded-lg bg-teal-900 hover:bg-teal-950 disabled:bg-stone-300 text-white text-xs font-medium transition-colors cursor-pointer"
+                          disabled={!primaryVariant || primaryVariant.stock <= 0 || primaryAtMax}
+                          onClick={() => primaryVariant && addToBag(product, primaryVariant, 1)}
+                          className="px-3.5 py-2 rounded-lg bg-teal-900 hover:bg-teal-950 disabled:bg-stone-300 text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          Add to Bag
+                          {primaryVariant.stock <= 0
+                            ? 'Sold Out'
+                            : primaryAtMax
+                              ? 'Max in Bag'
+                              : inBagPrimary > 0
+                                ? `Add (${inBagPrimary})`
+                                : 'Add to Bag'}
                         </button>
                       </div>
                     </div>
@@ -423,41 +434,51 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
-                <div className="inline-flex items-center border border-stone-200 rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                    className="p-2.5 text-stone-600 hover:text-stone-950 cursor-pointer"
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="px-3 text-sm font-mono tabular-nums">{modalQty}</span>
-                  <button
-                    type="button"
-                    onClick={() => setModalQty((q) => Math.min(activeVariant.stock || 1, q + 1))}
-                    className="p-2.5 text-stone-600 hover:text-stone-950 cursor-pointer"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+              {(() => {
+                const alreadyInBag = getItemQtyInBag(selectedProduct.id, activeVariant.id);
+                const remainingStock = Math.max(0, activeVariant.stock - alreadyInBag);
+                return (
+                  <div className="flex items-center gap-3 pt-2">
+                    <div className="inline-flex items-center border border-stone-200 rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                        className="p-2.5 text-stone-600 hover:text-stone-950 cursor-pointer"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-3 text-sm font-mono tabular-nums">{modalQty}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModalQty((q) => Math.min(Math.max(1, remainingStock), q + 1))
+                        }
+                        className="p-2.5 text-stone-600 hover:text-stone-950 cursor-pointer"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
-                <button
-                  type="button"
-                  disabled={activeVariant.stock <= 0}
-                  onClick={() => {
-                    onAddToBag(selectedProduct, activeVariant, modalQty);
-                    setSelectedProduct(null);
-                  }}
-                  className="flex-1 py-3 px-5 rounded-lg bg-teal-900 hover:bg-teal-950 disabled:bg-stone-300 text-white text-sm font-medium transition-colors cursor-pointer"
-                >
-                  {activeVariant.stock > 0
-                    ? `Add to Bag · $${activeVariant.priceNzd * modalQty} NZD`
-                    : 'Out of Stock'}
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      disabled={remainingStock <= 0}
+                      onClick={() => {
+                        addToBag(selectedProduct, activeVariant, modalQty);
+                        setSelectedProduct(null);
+                      }}
+                      className="flex-1 py-3 px-5 rounded-lg bg-teal-900 hover:bg-teal-950 disabled:bg-stone-300 text-white text-sm font-medium transition-colors cursor-pointer"
+                    >
+                      {activeVariant.stock <= 0
+                        ? 'Out of Stock'
+                        : remainingStock <= 0
+                          ? `Max in Bag (${alreadyInBag})`
+                          : `Add to Bag · $${activeVariant.priceNzd * modalQty} NZD`}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>

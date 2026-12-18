@@ -4,7 +4,14 @@ export type OriginSuburb =
   | 'Auckland Central'
   | 'Hamilton';
 
-export type DogRegion = 'South Auckland / Franklin' | 'Auckland' | 'Hamilton';
+export type DogRegion =
+  | 'South Auckland / Franklin'
+  | 'Auckland'
+  | 'Hamilton'
+  | 'Bay of Plenty / Tauranga'
+  | 'Northland / Whangārei'
+  | 'Wellington / Lower North Island'
+  | 'Christchurch / South Island';
 
 export type DogSize = 'Small' | 'Medium';
 
@@ -19,13 +26,38 @@ export interface Dog {
   age: string;
   feeNum: number;
   shelterName: string;
-  phone?: string;
+  shelterAddress: string;
+  phone: string;
+  photoUrl?: string;
   url?: string;
   kids: boolean;
   lowShed: boolean;
   soloOk: boolean;
   energy: 'Low-Medium' | 'Medium';
   bio: string;
+}
+
+export interface AdoptionApplication {
+  id: string;
+  dogId: string;
+  dogName: string;
+  dogBreed: string;
+  shelterName: string;
+  shelterPhone: string;
+  shelterAddress: string;
+  region: DogRegion;
+  mode: 'online' | 'offline';
+  applicantName: string;
+  email: string;
+  phone: string;
+  homeAddress: string;
+  originSuburb: OriginSuburb;
+  kidsAges: string;
+  fencingType: string;
+  soloHours: string;
+  handoverMethod: 'drive_to_shelter' | 'meet_halfway' | 'pet_flight_courier';
+  notes: string;
+  createdAt: string;
 }
 
 export interface ProductVariant {

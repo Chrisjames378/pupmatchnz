@@ -21,6 +21,7 @@ import { OrdersView } from './components/OrdersView';
 import { PlannerToolsView } from './components/PlannerToolsView';
 import { StorefrontView } from './components/StorefrontView';
 import { TopBar, type MainSection } from './components/TopBar';
+import { CartProvider, useCart } from './context/CartContext';
 import { DRIVE_TIMES } from './data/nzReference';
 import {
   ADMIN_EMAIL,
@@ -33,7 +34,7 @@ import {
   testFirestoreConnection,
 } from './firebase';
 import type {
-  CartItem,
+  AdoptionApplication,
   DeliveryMethod,
   Dog,
   DogStatus,
@@ -42,12 +43,9 @@ import type {
   OriginSuburb,
   PaymentMethod,
   Product,
-  ProductVariant,
   QuizState,
   WorkspaceState,
 } from './types';
-
-const BAG_STORAGE_KEY = 'pupmatch_nz_bag_v1';
 
 const DEFAULT_WORKSPACE: WorkspaceState = {
   origin: 'Pukekohe',
@@ -63,25 +61,8 @@ const DEFAULT_WORKSPACE: WorkspaceState = {
 };
 
 function AppContent() {
-  const [section, setSection] = useState<MainSection>('shop');
   const [products, setProducts] = useState<Product[]>([]);
-  const [dogs, setDogs] = useState<Dog[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [workspace, setWorkspace] = useState<WorkspaceState>(DEFAULT_WORKSPACE);
-
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const raw = localStorage.getItem(BAG_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as CartItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [bagOpen, setBagOpen] = useState(false);
   const [toast, setToast] = useState('');
-
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -93,13 +74,35 @@ function AppContent() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(cart));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [cart]);
+  return (
+    <CartProvider products={products} onToast={showToast}>
+      <AppShell
+        products={products}
+        setProducts={setProducts}
+        toast={toast}
+        showToast={showToast}
+      />
+    </CartProvider>
+  );
+}
+
+interface AppShellProps {
+  products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+  toast: string;
+  showToast: (msg: string) => void;
+}
+
+function AppShell({ products, setProducts, toast, showToast }: AppShellProps) {
+  const { items: cart, bagCount, openBag, clearBag } = useCart();
+  const [section, setSection] = useState<MainSection>('shop');
+  const [dogs, setDogs] = useState<Dog[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [applications, setApplications] = useState<AdoptionApplication[]>([]);
+  const [workspace, setWorkspace] = useState<WorkspaceState>(DEFAULT_WORKSPACE);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
   // Startup connection check & initial API hydration
   useEffect(() => {
@@ -110,17 +113,19 @@ function AppContent() {
       fetch('/api/dogs').then((r) => r.json()),
       fetch('/api/orders').then((r) => r.json()),
       fetch('/api/workspace').then((r) => r.json()),
+      fetch('/api/applications').then((r) => r.json()),
     ])
-      .then(([prodRes, dogRes, orderRes, wsRes]) => {
+      .then(([prodRes, dogRes, orderRes, wsRes, appRes]) => {
         if (Array.isArray(prodRes.products)) setProducts(prodRes.products);
         if (Array.isArray(dogRes.dogs)) setDogs(dogRes.dogs);
         if (Array.isArray(orderRes.orders)) setOrders(orderRes.orders);
         if (wsRes.workspace) setWorkspace(wsRes.workspace);
+        if (Array.isArray(appRes.applications)) setApplications(appRes.applications);
       })
       .catch(() => {
         showToast('Could not connect to server catalog.');
       });
-  }, [showToast]);
+  }, [setProducts, showToast]);
 
   // Auth listener & Firestore sync when signed in
   useEffect(() => {
@@ -212,6 +217,39 @@ function AppContent() {
       } catch (err) {
         handleFirestoreError(err, OperationType.LIST, customDogsPath);
       }
+
+      // Load user's adoptionApplications from Firestore
+      const appsPath = 'adoptionApplications';
+      try {
+        const appsQuery = query(
+          collection(db, appsPath),
+          where('ownerId', '==', currentUser.uid),
+          limit(50)
+        );
+        const snap = await getDocs(appsQuery);
+        if (!snap.empty) {
+          const cloudApps = snap.docs.map((d) => {
+            const raw = d.data();
+            return {
+              ...raw,
+              id: d.id,
+              createdAt:
+                typeof raw.createdAt?.toDate === 'function'
+                  ? raw.createdAt.toDate().toISOString()
+                  : String(raw.createdAt ?? new Date().toISOString()),
+            } as AdoptionApplication;
+          });
+          setApplications((prev) => {
+            const map = new Map<string, AdoptionApplication>();
+            [...cloudApps, ...prev].forEach((a) => map.set(a.id, a));
+            return Array.from(map.values()).sort(
+              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+          });
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, appsPath);
+      }
     });
 
     return () => unsub();
@@ -253,54 +291,7 @@ function AppContent() {
     []
   );
 
-  // Storefront Cart Handlers
-  const handleAddToBag = (product: Product, variant: ProductVariant, quantity: number) => {
-    setCart((prev) => {
-      const existing = prev.find(
-        (i) => i.productId === product.id && i.variantId === variant.id
-      );
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === product.id && i.variantId === variant.id
-            ? { ...i, quantity: Math.min(variant.stock, i.quantity + quantity) }
-            : i
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          variantId: variant.id,
-          name: product.name,
-          variantLabel: variant.label,
-          priceNzd: variant.priceNzd,
-          quantity,
-          imageUrl: product.imageUrl,
-        },
-      ];
-    });
-    showToast(`Added ${product.name} to bag.`);
-    setBagOpen(true);
-  };
-
-  const handleUpdateQty = (productId: string, variantId: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          item.productId === productId && item.variantId === variantId
-            ? { ...item, quantity: item.quantity + delta }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  };
-
-  const handleRemoveItem = (productId: string, variantId: string) => {
-    setCart((prev) =>
-      prev.filter((i) => !(i.productId === productId && i.variantId === variantId))
-    );
-  };
-
+  // Storefront Order Handler
   const handlePlaceOrder = async (payload: {
     customer: {
       fullName: string;
@@ -335,7 +326,7 @@ function AppContent() {
     const order: Order = data.order;
     if (Array.isArray(data.products)) setProducts(data.products);
     setOrders((prev) => [order, ...prev]);
-    setCart([]);
+    clearBag();
 
     // Sync to Firestore if signed in
     const uid = auth.currentUser?.uid;
@@ -457,7 +448,9 @@ function AppContent() {
           age: savedDog.age,
           feeNum: savedDog.feeNum,
           shelterName: savedDog.shelterName,
-          ...(savedDog.phone ? { phone: savedDog.phone } : {}),
+          shelterAddress: savedDog.shelterAddress,
+          phone: savedDog.phone,
+          ...(savedDog.photoUrl ? { photoUrl: savedDog.photoUrl } : {}),
           ...(savedDog.url ? { url: savedDog.url } : {}),
           kids: savedDog.kids,
           lowShed: savedDog.lowShed,
@@ -472,6 +465,64 @@ function AppContent() {
     }
 
     showToast(`${savedDog.name} added & shortlisted.`);
+  };
+
+  const handleSubmitApplication = async (
+    payload: Omit<AdoptionApplication, 'id' | 'createdAt'>
+  ): Promise<AdoptionApplication> => {
+    const res = await fetch('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not save adoption application.');
+
+    const saved: AdoptionApplication = data.application;
+    if (Array.isArray(data.applications)) setApplications(data.applications);
+
+    const nextWs: WorkspaceState = {
+      ...workspace,
+      favorites: workspace.favorites.includes(saved.dogId)
+        ? workspace.favorites
+        : [saved.dogId, ...workspace.favorites],
+      statuses: { ...workspace.statuses, [saved.dogId]: 'Inquiry Sent' },
+    };
+    await persistWorkspace(nextWs);
+
+    const uid = auth.currentUser?.uid;
+    if (uid && auth.currentUser?.emailVerified) {
+      const appPath = `adoptionApplications/${saved.id}`;
+      try {
+        await setDoc(doc(db, 'adoptionApplications', saved.id), {
+          ownerId: uid,
+          dogId: saved.dogId,
+          dogName: saved.dogName,
+          dogBreed: saved.dogBreed,
+          shelterName: saved.shelterName,
+          shelterPhone: saved.shelterPhone,
+          shelterAddress: saved.shelterAddress,
+          region: saved.region,
+          mode: saved.mode,
+          applicantName: saved.applicantName,
+          email: saved.email,
+          phone: saved.phone,
+          homeAddress: saved.homeAddress,
+          originSuburb: saved.originSuburb,
+          kidsAges: saved.kidsAges,
+          fencingType: saved.fencingType,
+          soloHours: saved.soloHours,
+          handoverMethod: saved.handoverMethod,
+          notes: saved.notes,
+          createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, appPath);
+      }
+    }
+
+    showToast(`Application #${saved.id} saved for ${saved.dogName}.`);
+    return saved;
   };
 
   const handleToggleFavorite = (dogId: string) => {
@@ -527,22 +578,19 @@ function AppContent() {
     showToast('Demo data reset.');
   };
 
-  const bagCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
       <TopBar
         activeSection={section}
         onSelectSection={setSection}
         bagCount={bagCount}
-        onOpenBag={() => setBagOpen(true)}
+        onOpenBag={openBag}
       />
 
       <main className="flex-1">
         {section === 'shop' && (
           <StorefrontView
             products={products}
-            onAddToBag={handleAddToBag}
             onGoToAdopt={() => setSection('adopt')}
           />
         )}
@@ -553,7 +601,10 @@ function AppContent() {
             origin={workspace.origin}
             favorites={workspace.favorites}
             statuses={workspace.statuses}
+            notes={workspace.notes}
+            kidVotes={workspace.kidVotes}
             quiz={workspace.quiz}
+            applications={applications}
             onChangeOrigin={(origin) => {
               persistWorkspace({ ...workspace, origin });
               showToast(`Origin set to ${origin}.`);
@@ -565,6 +616,8 @@ function AppContent() {
               showToast(quiz ? 'Matchmaker filters applied.' : 'Matchmaker cleared.');
             }}
             onLogDog={handleLogDog}
+            onSubmitApplication={handleSubmitApplication}
+            onToast={showToast}
             onGoToShop={() => setSection('shop')}
           />
         )}
@@ -575,6 +628,7 @@ function AppContent() {
             workspace={workspace}
             orders={orders}
             cart={cart}
+            applications={applications}
             onToggleFavorite={handleToggleFavorite}
             onUpdateNote={(dogId, note) =>
               persistWorkspace({
@@ -603,6 +657,7 @@ function AppContent() {
             onClearBotLogs={() => persistWorkspace({ ...workspace, botLogs: [] })}
             onImportWorkspaceJson={handleImportWorkspaceJson}
             onResetDemoData={handleResetDemoData}
+            onSubmitApplication={handleSubmitApplication}
             onToast={showToast}
           />
         )}
@@ -699,13 +754,9 @@ function AppContent() {
       </footer>
 
       <CartDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        items={cart}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
         onPlaceOrder={handlePlaceOrder}
         onViewOrders={() => setSection('orders')}
+        onContinueShopping={() => setSection('shop')}
       />
 
       {toast && (

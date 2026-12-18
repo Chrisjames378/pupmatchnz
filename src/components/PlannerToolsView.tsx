@@ -12,22 +12,26 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ALL_DOG_REGIONS,
   BREED_GUIDE,
   DRIVE_TIMES,
+  formatTravelTime,
   LOCAL_SERVICES,
-  MEET_QUESTIONS,
   ONBOARDING_PHASES,
   SHELTERS,
 } from '../data/nzReference';
 import type {
+  AdoptionApplication,
   CartItem,
   Dog,
-  DogRegion,
   Order,
   OriginSuburb,
   RedFlagResult,
   WorkspaceState,
 } from '../types';
+import { exportFamilyPackPdf } from '../utils/pdfExport';
+import { AdoptionFormModal } from './AdoptionFormModal';
+import { ShortlistPackModal } from './ShortlistPackModal';
 
 type PlannerTab = 'route' | 'budget' | 'onboarding' | 'safety' | 'ai' | 'bots';
 
@@ -36,6 +40,7 @@ interface PlannerToolsViewProps {
   workspace: WorkspaceState;
   orders: Order[];
   cart: CartItem[];
+  applications: AdoptionApplication[];
   onToggleFavorite: (dogId: string) => void;
   onUpdateNote: (dogId: string, note: string) => void;
   onToggleOnboarding: (taskId: string, done: boolean) => void;
@@ -43,6 +48,9 @@ interface PlannerToolsViewProps {
   onClearBotLogs: () => void;
   onImportWorkspaceJson: (jsonText: string) => void;
   onResetDemoData: () => Promise<void>;
+  onSubmitApplication: (
+    payload: Omit<AdoptionApplication, 'id' | 'createdAt'>
+  ) => Promise<AdoptionApplication>;
   onToast: (msg: string) => void;
 }
 
@@ -58,6 +66,7 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
   workspace,
   orders,
   cart,
+  applications,
   onToggleFavorite,
   onUpdateNote,
   onToggleOnboarding,
@@ -65,9 +74,11 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
   onClearBotLogs,
   onImportWorkspaceJson,
   onResetDemoData,
+  onSubmitApplication,
   onToast,
 }) => {
   const [subTab, setSubTab] = useState<PlannerTab>('route');
+  const [formDog, setFormDog] = useState<Dog | null>(null);
 
   // Route & Compare / Print / Import
   const [compareOpen, setCompareOpen] = useState(false);
@@ -155,7 +166,7 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
       favDogs
         .map(
           (d) =>
-            `- ${d.name} (${d.region}, ~${getDriveMins(d)} min) @ ${d.shelterName} [${
+            `- ${d.name} (${d.region}, ${formatTravelTime(getDriveMins(d), d.region)}) @ ${d.shelterName} [${
               workspace.statuses[d.id] || 'Watching'
             }]`
         )
@@ -223,9 +234,10 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
         return 'Shortlist one or two dogs on Adopt & Match first so we can compare drive times and suitability.';
       }
       const closest = [...favDogs].sort((a, b) => getDriveMins(a) - getDriveMins(b))[0];
-      return `From your ${favDogs.length} shortlisted dog(s), ${closest.name} (${closest.breed}) is closest at ~${getDriveMins(
-        closest
-      )} mins from ${workspace.origin}. Low-shedding dogs like Cavoodles and Bichons simplify indoor family care.`;
+      return `From your ${favDogs.length} shortlisted dog(s), ${closest.name} (${closest.breed}) is closest at ${formatTravelTime(
+        getDriveMins(closest),
+        closest.region
+      )} from ${workspace.origin}. Low-shedding dogs like Cavoodles and Bichons simplify indoor family care.`;
     }
     if (p.includes('spca') || p.includes('question')) {
       return 'Top 3 SPCA questions: (1) How do they react around gentle children moving quickly? (2) Can they settle comfortably solo for 4–6 hours? (3) Is there any toy, bed, or food guarding history?';
@@ -290,10 +302,11 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
       );
     } else if (id === 'scout') {
       const closest = [...favDogs].sort((a, b) => getDriveMins(a) - getDriveMins(b))[0];
+      const further = favDogs.filter((d) => getDriveMins(d) > 105).length;
       onAddBotLog(
         'ScoutBot',
         closest
-          ? `Shortest Saturday drive is ${closest.name} (~${getDriveMins(closest)} min to ${closest.region}).`
+          ? `Closest is ${closest.name} (${formatTravelTime(getDriveMins(closest), closest.region)}). ${further} wider-NZ option(s) shortlisted.`
           : 'No shortlisted dogs to route yet.'
       );
     } else if (id === 'guard') {
@@ -424,12 +437,32 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
               </button>
               <button
                 type="button"
-                disabled={favDogs.length === 0}
+                disabled={favDogs.length === 0 && applications.length === 0}
                 onClick={() => setPrintOpen(true)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-200 hover:border-stone-300 disabled:opacity-40 text-xs font-medium text-stone-800 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Visit Pack</span>
+                <span>Print / PDF Pack</span>
+              </button>
+              <button
+                type="button"
+                disabled={favDogs.length === 0 && applications.length === 0}
+                onClick={() => {
+                  exportFamilyPackPdf({
+                    origin: workspace.origin,
+                    shortlistedDogs: favDogs,
+                    applications,
+                    statuses: workspace.statuses,
+                    notes: workspace.notes,
+                    kidVotes: workspace.kidVotes,
+                    getDriveMins,
+                  });
+                  onToast('Downloaded pupmatch-nz-family-pack.pdf');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-200 hover:border-stone-300 disabled:opacity-40 text-xs font-medium text-stone-800 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export PDF</span>
               </button>
               <button
                 type="button"
@@ -443,7 +476,13 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {(['South Auckland / Franklin', 'Auckland', 'Hamilton'] as DogRegion[]).map((reg) => {
+            {ALL_DOG_REGIONS.filter(
+              (reg) =>
+                reg === 'South Auckland / Franklin' ||
+                reg === 'Auckland' ||
+                reg === 'Hamilton' ||
+                favDogs.some((d) => d.region === reg)
+            ).map((reg) => {
               const items = favDogs.filter((d) => d.region === reg);
               const mins =
                 (DRIVE_TIMES[workspace.origin as OriginSuburb] ?? DRIVE_TIMES.Pukekohe)[reg] ?? 45;
@@ -456,7 +495,7 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
                   <div className="flex items-baseline justify-between border-b border-stone-100 pb-3">
                     <h3 className="font-display text-lg font-semibold text-stone-950">{reg}</h3>
                     <span className="font-mono text-xs text-stone-600 tabular-nums">
-                      ~{mins} min
+                      {formatTravelTime(mins, reg)}
                     </span>
                   </div>
 
@@ -487,6 +526,24 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
                             {dog.shelterName} ·{' '}
                             <span className="font-mono tabular-nums">${dog.feeNum}</span>
                           </p>
+                          <p className="text-[11px] text-stone-500">
+                            {dog.shelterAddress} ·{' '}
+                            <a
+                              href={`tel:${dog.phone.replace(/\s+/g, '')}`}
+                              className="font-mono text-teal-900 hover:underline"
+                            >
+                              {dog.phone}
+                            </a>
+                          </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setFormDog(dog)}
+                              className="text-[11px] font-medium text-teal-900 hover:underline cursor-pointer"
+                            >
+                              Open Online / Offline Form →
+                            </button>
+                          </div>
                           <input
                             type="text"
                             value={noteDrafts[dog.id] ?? ''}
@@ -682,20 +739,26 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {SHELTERS.map((s) => (
-              <a
+              <div
                 key={s.name}
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-white border border-stone-200 hover:border-teal-800 rounded-xl p-5 transition-colors block space-y-2"
+                className="bg-white border border-stone-200 hover:border-teal-800 rounded-xl p-5 transition-colors flex flex-col justify-between gap-3"
               >
-                <p className="text-xs text-stone-500">{s.region}</p>
-                <h3 className="font-display text-lg font-semibold text-stone-950">{s.name}</h3>
-                <p className="text-xs text-stone-600 leading-relaxed">{s.summary}</p>
-                <span className="inline-block text-xs font-medium text-teal-900 underline pt-1">
+                <div className="space-y-1.5">
+                  <p className="text-xs text-stone-500">{s.region}</p>
+                  <h3 className="font-display text-lg font-semibold text-stone-950">{s.name}</h3>
+                  <p className="text-xs text-stone-700">{s.address}</p>
+                  <p className="text-xs font-mono text-teal-900">{s.phone}</p>
+                  <p className="text-xs text-stone-600 leading-relaxed pt-1">{s.summary}</p>
+                </div>
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-xs font-medium text-teal-900 underline"
+                >
                   Open live listings →
-                </span>
-              </a>
+                </a>
+              </div>
             ))}
           </div>
 
@@ -1142,10 +1205,10 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">Drive Time</td>
+                    <td className="p-2.5 font-semibold">Travel Time</td>
                     {favDogs.map((d) => (
                       <td key={d.id} className="p-2.5 font-mono tabular-nums">
-                        ~{getDriveMins(d)} min
+                        {formatTravelTime(getDriveMins(d), d.region)}
                       </td>
                     ))}
                   </tr>
@@ -1174,81 +1237,19 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
         </div>
       )}
 
-      {/* Printable Visit Pack Modal (In-App Print, no window.open) */}
+      {/* Printable & PDF Family Shortlist + Applications Pack Modal */}
       {printOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPrintOpen(false);
-          }}
-        >
-          <div className="bg-white border border-stone-200 rounded-2xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-5 print-only-area">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-4 no-print">
-              <h2 className="font-display text-xl font-semibold text-stone-950">
-                Saturday Shelter Visit Pack
-              </h2>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-900 text-white text-xs font-medium cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Now</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintOpen(false)}
-                  className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-display text-lg font-semibold text-stone-950">
-                  PupMatch NZ · Weekend Visit Checklist
-                </h3>
-                <p className="text-xs text-stone-500">
-                  Origin: {workspace.origin} · {new Date().toLocaleDateString()}
-                </p>
-              </div>
-
-              {favDogs.map((d) => (
-                <div
-                  key={d.id}
-                  className="border border-stone-200 rounded-xl p-4 space-y-2 break-inside-avoid"
-                >
-                  <div className="flex items-baseline justify-between">
-                    <h4 className="font-display text-base font-semibold text-stone-950">
-                      {d.name} — {d.breed}
-                    </h4>
-                    <span className="font-mono text-xs text-stone-600 tabular-nums">
-                      ~{getDriveMins(d)} min · ${d.feeNum}
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-600">
-                    Shelter: {d.shelterName} · Phone: {d.phone || 'See listing'} · Status:{' '}
-                    {workspace.statuses[d.id] || 'Watching'}
-                  </p>
-                  <div className="text-xs space-y-1 pt-1">
-                    <p className="font-semibold text-stone-800">Meet-and-Greet Questions:</p>
-                    <ul className="space-y-1 pl-4 list-disc text-stone-700">
-                      {MEET_QUESTIONS.map((q) => (
-                        <li key={q}>{q}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <p className="text-xs text-stone-500 pt-2 border-t border-dashed border-stone-200">
-                    Notes: {workspace.notes[d.id] || '________________________________________'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ShortlistPackModal
+          origin={workspace.origin}
+          shortlistedDogs={favDogs}
+          applications={applications}
+          statuses={workspace.statuses}
+          notes={workspace.notes}
+          kidVotes={workspace.kidVotes}
+          getDriveMins={getDriveMins}
+          onClose={() => setPrintOpen(false)}
+          onToast={onToast}
+        />
       )}
 
       {/* Import JSON Modal */}
@@ -1301,6 +1302,17 @@ export const PlannerToolsView: React.FC<PlannerToolsViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {formDog && (
+        <AdoptionFormModal
+          dog={formDog}
+          origin={workspace.origin}
+          travelMins={getDriveMins(formDog)}
+          existingApplications={applications}
+          onClose={() => setFormDog(null)}
+          onSubmitApplication={onSubmitApplication}
+          onToast={onToast}
+        />
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  onAuthStateChanged,
   signInWithPopup,
   signOut,
   type User,
@@ -13,19 +14,52 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
+export const WORKSPACE_SCOPES = ['https://www.googleapis.com/auth/gmail.send'];
+
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+WORKSPACE_SCOPES.forEach((scope) => googleProvider.addScope(scope));
+
+// Strictly in-memory OAuth access token cache (never stored in localStorage/sessionStorage)
+let cachedGmailAccessToken: string | null = null;
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    cachedGmailAccessToken = null;
+  }
+});
 
 export const ADMIN_EMAIL = 'chris.james378@gmail.com';
 
 export async function signInWithGoogle(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  cachedGmailAccessToken = credential?.accessToken ?? null;
   return result.user;
 }
 
+export async function connectGmailForSending(): Promise<{ user: User; accessToken: string }> {
+  const result = await signInWithPopup(auth, googleProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('Could not obtain Gmail send permission from Google sign-in.');
+  }
+  cachedGmailAccessToken = credential.accessToken;
+  return { user: result.user, accessToken: credential.accessToken };
+}
+
+export function getGmailAccessToken(): string | null {
+  return cachedGmailAccessToken;
+}
+
+export function clearGmailAccessToken(): void {
+  cachedGmailAccessToken = null;
+}
+
 export async function signOutUser(): Promise<void> {
+  cachedGmailAccessToken = null;
   await signOut(auth);
 }
 

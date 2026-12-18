@@ -35,18 +35,50 @@ interface Dog {
   id: string;
   name: string;
   breed: string;
-  region: 'South Auckland / Franklin' | 'Auckland' | 'Hamilton';
+  region:
+    | 'South Auckland / Franklin'
+    | 'Auckland'
+    | 'Hamilton'
+    | 'Bay of Plenty / Tauranga'
+    | 'Northland / Whangārei'
+    | 'Wellington / Lower North Island'
+    | 'Christchurch / South Island';
   size: 'Small' | 'Medium';
   age: string;
   feeNum: number;
   shelterName: string;
-  phone?: string;
+  shelterAddress: string;
+  phone: string;
+  photoUrl?: string;
   url?: string;
   kids: boolean;
   lowShed: boolean;
   soloOk: boolean;
   energy: 'Low-Medium' | 'Medium';
   bio: string;
+}
+
+interface AdoptionApplication {
+  id: string;
+  dogId: string;
+  dogName: string;
+  dogBreed: string;
+  shelterName: string;
+  shelterPhone: string;
+  shelterAddress: string;
+  region: Dog['region'];
+  mode: 'online' | 'offline';
+  applicantName: string;
+  email: string;
+  phone: string;
+  homeAddress: string;
+  originSuburb: WorkspaceState['origin'];
+  kidsAges: string;
+  fencingType: string;
+  soloHours: string;
+  handoverMethod: 'drive_to_shelter' | 'meet_halfway' | 'pet_flight_courier';
+  notes: string;
+  createdAt: string;
 }
 
 interface OrderItem {
@@ -100,6 +132,7 @@ interface StoreData {
   products: Product[];
   dogs: Dog[];
   orders: Order[];
+  applications: AdoptionApplication[];
   workspace: WorkspaceState;
   nextOrderSeq: number;
 }
@@ -224,6 +257,7 @@ const DEFAULT_DOGS: Dog[] = [
     age: '2 yrs',
     feeNum: 450,
     shelterName: 'SPCA Auckland (Māngere)',
+    shelterAddress: '50 Westney Road, Māngere, Auckland 2022',
     phone: '09 256 7300',
     kids: true,
     lowShed: true,
@@ -240,6 +274,7 @@ const DEFAULT_DOGS: Dog[] = [
     age: '3 yrs',
     feeNum: 420,
     shelterName: 'Auckland Rescue Network',
+    shelterAddress: '148 Great South Road, Epsom, Auckland 1051',
     phone: '09 555 0142',
     kids: true,
     lowShed: true,
@@ -256,6 +291,7 @@ const DEFAULT_DOGS: Dog[] = [
     age: '1.5 yrs',
     feeNum: 400,
     shelterName: 'SPCA Waikato (Hamilton)',
+    shelterAddress: '219 Ellis Street, Frankton, Hamilton 3204',
     phone: '07 847 4868',
     kids: true,
     lowShed: true,
@@ -272,6 +308,7 @@ const DEFAULT_DOGS: Dog[] = [
     age: '2 yrs',
     feeNum: 380,
     shelterName: 'Franklin Foster Care',
+    shelterAddress: '78 Manukau Road, Pukekohe 2120',
     phone: '09 238 0199',
     kids: true,
     lowShed: false,
@@ -288,6 +325,7 @@ const DEFAULT_DOGS: Dog[] = [
     age: '4 yrs',
     feeNum: 390,
     shelterName: 'Waikato Small Dog Rescue',
+    shelterAddress: '34 Grey Street, Hamilton East, Hamilton 3216',
     phone: '07 855 0120',
     kids: true,
     lowShed: true,
@@ -304,12 +342,121 @@ const DEFAULT_DOGS: Dog[] = [
     age: '1 yr',
     feeNum: 350,
     shelterName: 'SPCA Auckland (Māngere)',
+    shelterAddress: '50 Westney Road, Māngere, Auckland 2022',
     phone: '09 256 7300',
     kids: true,
     lowShed: false,
     soloOk: false,
     energy: 'Medium',
     bio: 'Playful adventure buddy best suited for an active family with a securely fenced yard.',
+  },
+  {
+    id: 'd7',
+    name: 'Poppy',
+    breed: 'Toy Poodle x Shih Tzu',
+    region: 'Bay of Plenty / Tauranga',
+    size: 'Small',
+    age: '2 yrs',
+    feeNum: 410,
+    shelterName: 'SPCA Tauranga (Greerton)',
+    shelterAddress: '43 Alverstoke Road, Greerton, Tauranga 3112',
+    phone: '07 578 0245',
+    photoUrl: '/src/assets/images/dog_poppy_poodle_1797499739907.jpg',
+    kids: true,
+    lowShed: true,
+    soloOk: true,
+    energy: 'Low-Medium',
+    bio: 'Gentle 6kg lap companion who travels calmly in the car and loves beach boardwalk strolls.',
+  },
+  {
+    id: 'd8',
+    name: 'Nugget',
+    breed: 'Mini Dachshund x Jack Russell',
+    region: 'Northland / Whangārei',
+    size: 'Small',
+    age: '3 yrs',
+    feeNum: 360,
+    shelterName: 'Northland Rescue Collective',
+    shelterAddress: '41 Kamo Road, Kensington, Whangārei 0112',
+    phone: '09 438 9161',
+    photoUrl: '/src/assets/images/dog_nugget_dachshund_1797499740177.jpg',
+    kids: true,
+    lowShed: false,
+    soloOk: true,
+    energy: 'Medium',
+    bio: 'Affectionate 7.5kg pocket rocket, crate-trained, polite with gentle kids and great on lead.',
+  },
+  {
+    id: 'd9',
+    name: 'Winnie',
+    breed: 'Cavalier King Charles Mix',
+    region: 'Bay of Plenty / Tauranga',
+    size: 'Small',
+    age: '4 yrs',
+    feeNum: 430,
+    shelterName: 'Bay of Plenty Small Breed Trust',
+    shelterAddress: '112 Cameron Road, Tauranga South 3112',
+    phone: '07 544 1280',
+    photoUrl: '/src/assets/images/dog_winnie_cavalier_1797499740577.jpg',
+    kids: true,
+    lowShed: false,
+    soloOk: true,
+    energy: 'Low-Medium',
+    bio: 'Soft-natured 8kg family sweetheart who settles quietly during school hours.',
+  },
+  {
+    id: 'd10',
+    name: 'Louie',
+    breed: 'Bichon x Maltese',
+    region: 'Wellington / Lower North Island',
+    size: 'Small',
+    age: '2.5 yrs',
+    feeNum: 395,
+    shelterName: 'SPCA Wellington (Newtown)',
+    shelterAddress: '140 Alexandra Road, Newtown, Wellington 6021',
+    phone: '04 389 8044',
+    photoUrl: '/src/assets/images/dog_louie_bichon_1797499740590.jpg',
+    kids: true,
+    lowShed: true,
+    soloOk: true,
+    energy: 'Low-Medium',
+    bio: 'Cloud-soft 6.5kg low-shed buddy; shelter assists with weekend road pickup or NZ pet flight.',
+  },
+  {
+    id: 'd11',
+    name: 'Maple',
+    breed: 'Cavapoo / Toy Poodle Mix',
+    region: 'Northland / Whangārei',
+    size: 'Small',
+    age: '1.5 yrs',
+    feeNum: 440,
+    shelterName: 'SPCA Whangārei',
+    shelterAddress: '128 Kamo Road, Kensington, Whangārei 0112',
+    phone: '09 438 9161',
+    photoUrl: '/src/assets/images/dog_maple_cavapoo_1797499739911.jpg',
+    kids: true,
+    lowShed: true,
+    soloOk: false,
+    energy: 'Medium',
+    bio: 'Playful, curly-coated 7kg sweetheart eager for gentle tricks and family weekend road trips.',
+  },
+  {
+    id: 'd12',
+    name: 'Ziggy',
+    breed: 'Mini Schnauzer x Griffon',
+    region: 'Christchurch / South Island',
+    size: 'Small',
+    age: '3 yrs',
+    feeNum: 380,
+    shelterName: 'Canterbury Small Dog Rescue',
+    shelterAddress: '640 Halswell Junction Road, Hornby, Christchurch 8042',
+    phone: '03 349 7057',
+    photoUrl: '/src/assets/images/dog_ziggy_schnauzer_1797499741353.jpg',
+    kids: true,
+    lowShed: true,
+    soloOk: true,
+    energy: 'Low-Medium',
+    bio: 'Confident, airline-crate ready 8.5kg little companion eligible for Auckland Air NZ pet transfer.',
   },
 ];
 
@@ -367,6 +514,7 @@ function createInitialStore(): StoreData {
     products: structuredClone(DEFAULT_PRODUCTS),
     dogs: structuredClone(DEFAULT_DOGS),
     orders: structuredClone(DEFAULT_ORDERS),
+    applications: [],
     workspace: structuredClone(DEFAULT_WORKSPACE),
     nextOrderSeq: 1042,
   };
@@ -381,10 +529,27 @@ function loadStore(): StoreData {
       const raw = fs.readFileSync(STORE_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<StoreData>;
       const base = createInitialStore();
+      const defaultMap = new Map(base.dogs.map((d) => [d.id, d]));
+      const rawDogs = Array.isArray(parsed.dogs) && parsed.dogs.length ? parsed.dogs : base.dogs;
+      const existingDogs: Dog[] = rawDogs.map((d) => {
+        const ref = defaultMap.get(d.id);
+        return {
+          ...d,
+          shelterAddress: d.shelterAddress || ref?.shelterAddress || `${d.region}, New Zealand`,
+          phone: d.phone || ref?.phone || 'See listing',
+          photoUrl: d.photoUrl || ref?.photoUrl,
+        };
+      });
+      const existingIds = new Set(existingDogs.map((d) => d.id));
+      const mergedDogs = [
+        ...existingDogs,
+        ...base.dogs.filter((d) => !existingIds.has(d.id)),
+      ];
       return {
         products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : base.products,
-        dogs: Array.isArray(parsed.dogs) && parsed.dogs.length ? parsed.dogs : base.dogs,
+        dogs: mergedDogs,
         orders: Array.isArray(parsed.orders) ? parsed.orders : base.orders,
+        applications: Array.isArray(parsed.applications) ? parsed.applications : [],
         workspace: parsed.workspace ? { ...base.workspace, ...parsed.workspace } : base.workspace,
         nextOrderSeq: typeof parsed.nextOrderSeq === 'number' ? parsed.nextOrderSeq : base.nextOrderSeq,
       };
@@ -653,15 +818,28 @@ async function startServer() {
       res.status(400).json({ error: 'Dog name and breed are required.' });
       return;
     }
+    const photoUrl = cleanStr(body.photoUrl, 300);
     if (!isSafeHttpUrl(url)) {
       res.status(400).json({ error: 'Listing URL must begin with http:// or https://.' });
       return;
     }
+    if (photoUrl && !photoUrl.startsWith('/src/assets/') && !isSafeHttpUrl(photoUrl)) {
+      res.status(400).json({ error: 'Photo URL must begin with http:// or https://.' });
+      return;
+    }
 
-    const region: Dog['region'] =
-      body.region === 'Auckland' || body.region === 'Hamilton'
-        ? body.region
-        : 'South Auckland / Franklin';
+    const allowedRegions: Dog['region'][] = [
+      'South Auckland / Franklin',
+      'Auckland',
+      'Hamilton',
+      'Bay of Plenty / Tauranga',
+      'Northland / Whangārei',
+      'Wellington / Lower North Island',
+      'Christchurch / South Island',
+    ];
+    const region: Dog['region'] = allowedRegions.includes(body.region)
+      ? body.region
+      : 'South Auckland / Franklin';
     const size: Dog['size'] = body.size === 'Medium' ? 'Medium' : 'Small';
     const feeNum = Math.max(0, Math.min(5000, Number(body.feeNum) || 350));
 
@@ -674,13 +852,15 @@ async function startServer() {
       age: cleanStr(body.age, 30) || 'Logged listing',
       feeNum,
       shelterName: cleanStr(body.shelterName, 80) || 'Private / Rescue Listing',
-      phone: cleanStr(body.phone, 30) || undefined,
+      shelterAddress: cleanStr(body.shelterAddress, 160) || `${region}, New Zealand`,
+      phone: cleanStr(body.phone, 30) || 'Contact via listing',
+      photoUrl: photoUrl || undefined,
       url: url || undefined,
       kids: Boolean(body.kids ?? true),
       lowShed: Boolean(body.lowShed),
       soloOk: Boolean(body.soloOk ?? true),
       energy: body.energy === 'Medium' ? 'Medium' : 'Low-Medium',
-      bio: cleanStr(body.bio, 300) || 'Logged from Auckland & Waikato family search.',
+      bio: cleanStr(body.bio, 300) || 'Logged from NZ family rescue search.',
     };
 
     store.dogs.unshift(newDog);
@@ -690,6 +870,75 @@ async function startServer() {
     store.workspace.statuses[newDog.id] = 'Watching';
     saveStore(store);
     res.status(201).json({ dog: newDog, dogs: store.dogs, workspace: store.workspace });
+  });
+
+  // ---------------- ADOPTION APPLICATIONS (ONLINE & OFFLINE LOG) ----------------
+  app.get('/api/applications', (_req, res) => {
+    res.json({ applications: store.applications });
+  });
+
+  app.post('/api/applications', (req, res) => {
+    const body = req.body ?? {};
+    const dogId = cleanStr(body.dogId, 60);
+    const dog = store.dogs.find((d) => d.id === dogId);
+    const applicantName = cleanStr(body.applicantName, 80);
+    const email = cleanStr(body.email, 120);
+    const phone = cleanStr(body.phone, 30);
+    const homeAddress = cleanStr(body.homeAddress, 160);
+
+    if (!dog) {
+      res.status(404).json({ error: 'Selected dog listing was not found.' });
+      return;
+    }
+    if (!applicantName || !email || !email.includes('@') || !phone || !homeAddress) {
+      res.status(400).json({ error: 'Please complete your name, email, phone number, and street address.' });
+      return;
+    }
+
+    const validOrigins: WorkspaceState['origin'][] = [
+      'Pukekohe',
+      'Papakura / South Auckland',
+      'Auckland Central',
+      'Hamilton',
+    ];
+    const originSuburb: WorkspaceState['origin'] = validOrigins.includes(body.originSuburb)
+      ? body.originSuburb
+      : store.workspace.origin;
+    const handoverMethod: AdoptionApplication['handoverMethod'] =
+      body.handoverMethod === 'meet_halfway' || body.handoverMethod === 'pet_flight_courier'
+        ? body.handoverMethod
+        : 'drive_to_shelter';
+
+    const application: AdoptionApplication = {
+      id: `APP-${Date.now().toString().slice(-6)}`,
+      dogId: dog.id,
+      dogName: dog.name,
+      dogBreed: dog.breed,
+      shelterName: dog.shelterName,
+      shelterPhone: dog.phone,
+      shelterAddress: dog.shelterAddress,
+      region: dog.region,
+      mode: body.mode === 'offline' ? 'offline' : 'online',
+      applicantName,
+      email,
+      phone,
+      homeAddress,
+      originSuburb,
+      kidsAges: cleanStr(body.kidsAges, 80) || 'Family with respectful child',
+      fencingType: cleanStr(body.fencingType, 80) || 'Fully fenced yard',
+      soloHours: cleanStr(body.soloHours, 40) || '2–4 hours',
+      handoverMethod,
+      notes: cleanStr(body.notes, 600),
+      createdAt: new Date().toISOString(),
+    };
+
+    store.applications.unshift(application);
+    store.workspace.statuses[dog.id] = 'Inquiry Sent';
+    if (!store.workspace.favorites.includes(dog.id)) {
+      store.workspace.favorites.unshift(dog.id);
+    }
+    saveStore(store);
+    res.status(201).json({ application, applications: store.applications, workspace: store.workspace });
   });
 
   app.get('/api/workspace', (_req, res) => {

@@ -128,27 +128,80 @@ service cloud.firestore {
     function isValidCustomDog(data) {
       return data.keys().hasAll([
           'ownerId', 'name', 'breed', 'region', 'size', 'feeNum',
-          'shelterName', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
+          'shelterName', 'shelterAddress', 'phone', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
         ]) &&
         data.keys().hasOnly([
           'ownerId', 'name', 'breed', 'region', 'size', 'age', 'feeNum',
-          'shelterName', 'phone', 'url', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
+          'shelterName', 'shelterAddress', 'phone', 'photoUrl', 'url', 'kids', 'lowShed', 'soloOk', 'energy', 'bio', 'createdAt'
         ]) &&
         data.ownerId is string && data.ownerId == request.auth.uid &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
         data.breed is string && data.breed.size() >= 1 && data.breed.size() <= 80 &&
-        data.region in ['South Auckland / Franklin', 'Auckland', 'Hamilton'] &&
+        data.region in [
+          'South Auckland / Franklin',
+          'Auckland',
+          'Hamilton',
+          'Bay of Plenty / Tauranga',
+          'Northland / Whangārei',
+          'Wellington / Lower North Island',
+          'Christchurch / South Island'
+        ] &&
         data.size in ['Small', 'Medium'] &&
         (!('age' in data) || (data.age is string && data.age.size() <= 30)) &&
         data.feeNum is number && data.feeNum >= 0 && data.feeNum <= 5000 &&
         data.shelterName is string && data.shelterName.size() <= 80 &&
-        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        data.shelterAddress is string && data.shelterAddress.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300)) &&
         (!('url' in data) || (data.url is string && data.url.size() <= 300)) &&
         data.kids is bool &&
         data.lowShed is bool &&
         data.soloOk is bool &&
         data.energy in ['Low-Medium', 'Medium'] &&
         data.bio is string && data.bio.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdoptionApplication(data) {
+      return data.keys().hasAll([
+          'ownerId', 'dogId', 'dogName', 'dogBreed', 'shelterName', 'shelterPhone',
+          'shelterAddress', 'region', 'mode', 'applicantName', 'email', 'phone',
+          'homeAddress', 'originSuburb', 'kidsAges', 'fencingType', 'soloHours',
+          'handoverMethod', 'notes', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'dogId', 'dogName', 'dogBreed', 'shelterName', 'shelterPhone',
+          'shelterAddress', 'region', 'mode', 'applicantName', 'email', 'phone',
+          'homeAddress', 'originSuburb', 'kidsAges', 'fencingType', 'soloHours',
+          'handoverMethod', 'notes', 'createdAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid &&
+        data.dogId is string && data.dogId.size() >= 1 && data.dogId.size() <= 60 &&
+        data.dogName is string && data.dogName.size() >= 1 && data.dogName.size() <= 50 &&
+        data.dogBreed is string && data.dogBreed.size() >= 1 && data.dogBreed.size() <= 80 &&
+        data.shelterName is string && data.shelterName.size() >= 1 && data.shelterName.size() <= 80 &&
+        data.shelterPhone is string && data.shelterPhone.size() <= 30 &&
+        data.shelterAddress is string && data.shelterAddress.size() <= 160 &&
+        data.region in [
+          'South Auckland / Franklin',
+          'Auckland',
+          'Hamilton',
+          'Bay of Plenty / Tauranga',
+          'Northland / Whangārei',
+          'Wellington / Lower North Island',
+          'Christchurch / South Island'
+        ] &&
+        data.mode in ['online', 'offline'] &&
+        data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30 &&
+        data.homeAddress is string && data.homeAddress.size() >= 1 && data.homeAddress.size() <= 160 &&
+        data.originSuburb in ['Pukekohe', 'Papakura / South Auckland', 'Auckland Central', 'Hamilton'] &&
+        data.kidsAges is string && data.kidsAges.size() <= 80 &&
+        data.fencingType is string && data.fencingType.size() <= 80 &&
+        data.soloHours is string && data.soloHours.size() <= 40 &&
+        data.handoverMethod in ['drive_to_shelter', 'meet_halfway', 'pet_flight_courier'] &&
+        data.notes is string && data.notes.size() <= 600 &&
         data.createdAt is timestamp;
     }
 
@@ -223,6 +276,20 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt;
 
       allow delete: if isValidId(dogId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Adoption Applications (PII Isolated to Owner)
+    match /adoptionApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(applicationId) &&
+        isVerifiedUser() &&
+        isValidAdoptionApplication(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(applicationId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
     }
 
     // Admin Roster (Read-only by self)
